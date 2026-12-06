@@ -16,7 +16,7 @@ const EARLIER_SECTION = { records: "Records an earlier template kept on this com
 const FACT_TOOLS = ["add_document", "get_document", "upsert_facts", "list_facts", "define_view", "query_view"];
 const RECIPE_TOOLS = ["define_recipe", "compile_recipe", "list_definitions", "plan_recipe", "run_recipe", "list_schedules", "get_run", "emit_signal", "list_claimable_steps", "claim_step", "complete_step", "fail_step"];
 const WORKFLOW_TOOLS = ["send_workflows", "list_workflows", "start_workflow_run", "list_workflow_runs", "get_workflow_run", "list_claimable_workflow_steps", "claim_workflow_step", "complete_workflow_step", "fail_workflow_step", "release_workflow_step", "cancel_workflow_run"];
-const SERVICE_TOOLS = [...FACT_TOOLS, ...RECIPE_TOOLS, ...WORKFLOW_TOOLS];
+const SERVICE_TOOLS = [...FACT_TOOLS, ...RECIPE_TOOLS];
 const RETIRED_TOOLS = ["ingest_document", "propose_facts", "list_proposals", "get_proposal", "explain_facts", "search_documents", "list_documents", "define_record_type", "list_record_types", "create_record", "update_record", "move_record", "get_record", "query_records", "record_history", "evaluate_workflow", "list_evaluations", "get_evaluation", "propose_commitment", "bind_commitments", "whats_due", "complete_obligation", "get_commitment", "list_commitments"];
 const SERVICE_SKILLS = ["ambitious-records-for-bots", "ambitious-tasks-for-bots", "ambitious-tasks-page", "ambitious-contracts-for-bots", "ambitious-compliance-for-bots"];
 const GATE = "Call these tools only when this bot's instructions allow them, which the published texts do from `Instructions version: 15`. Under an earlier text call none of them and tell the owner that the instructions update turns this on";
@@ -109,7 +109,7 @@ test("the records, tasks, contracts and compliance guides keep everything on the
     assert.doesNotMatch(outside, /\bbinary\b|--in\b|on stdin/u, `${topic} gives no module command line`);
     assert.match(guide, /keep nothing on this computer meanwhile/u, `${topic}: storage that is not ready is waited for, never replaced by a local file`);
   }
-  assert.deepEqual([...named].sort(), [...SERVICE_TOOLS].sort(), "between them the four guides name every document, fact, view, recipe and workflow tool the instructions allow");
+  assert.deepEqual([...named].sort(), [...SERVICE_TOOLS].sort(), "between them the four guides name every document, fact, view and recipe tool the instructions allow");
   for (const tool of RETIRED_TOOLS) assert.ok(!instructions.includes(tool), `the instructions name ${tool}, a tool of the earlier stores`);
 });
 
@@ -241,8 +241,6 @@ test("the tasks guide keeps work as facts with a view of what is due, lists the 
     "To do a step: claim it, and only then do the work.",
     "A claim lasts 60 seconds unless `leaseMs` says otherwise, up to 900,000",
     "A signal name is two lower-case words joined by a dot, such as `report.accepted`, and may not start with `fact`, `document` or `subject`.",
-    "To do a step: read the run with `get_workflow_run` for its current `version`, claim the step, and only then do the work.",
-    "Never claim a step for a person: the service answers `E_STEP_NOT_CLAIMABLE`, and `list_claimable_workflow_steps` does not list one.",
     "A recipe has at most 32 steps and a definition is at most 64 KB",
     "The module still supplies the task rows a schedule plan places, as the `scheduling` guide says; a plan never changes what the service holds.",
   ]) {

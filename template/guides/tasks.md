@@ -2,7 +2,7 @@
 
 This is reference text for the `ambitious-tasks-for-bots` and `ambitious-tasks-page` skills, printed by the installer's `guide` command. The stored skill has the hard rules; where the two differ, follow the stricter one.
 
-Work lives in the owner's organization on the Ambitious service and is read and changed with the tools of the Ambitious connection, whose server is `https://ambitiousbots.com/api/mcp`. There are three shapes. A piece of work is a subject with facts: what it is, who owns it, when it is due and how it stands. A recipe is repeatable work the service runs from those facts: steps for the service, a bot or a person, with waits and branches. A workflow is a process the owner keeps as a map of steps, and each time it is carried out is a run.
+Work lives in the owner's organization on the Ambitious service and is read and changed with the tools of the Ambitious connection, whose server is `https://ambitiousbots.com/api/mcp`. There are two shapes. A piece of work is a subject with facts: what it is, who owns it, when it is due and how it stands. A recipe is repeatable work the service runs from those facts: steps for the service, a bot or a person, with waits and branches.
 Call these tools only when this bot's instructions allow them, which the published texts do from `Instructions version: 15`. Under an earlier text call none of them and tell the owner that the instructions update turns this on; the `auto-update` guide says how that update is applied.
 Each tool lists its own input schema on the connection, and that schema is the reference for every field: where this text and a schema differ, follow the schema.
 
@@ -58,25 +58,6 @@ Agree a recipe with the owner before defining it. A definition is never changed:
 `run_recipe` needs `subject` when the recipe names a subject kind. Give a `triggerKey` so that a retry starts no second run. A recipe of only `eval` and `return` steps answers at once with its `output`; any other starts a run and answers with its record: keep the run's id. When the answer says the engine is unavailable, the run exists and has not started: call `run_recipe` again with the same `triggerKey`.
 To do a step: claim it, and only then do the work. A claim lasts 60 seconds unless `leaseMs` says otherwise, up to 900,000: ask for the time the work needs, and claim again when it ran out. Finish with `complete_step` and the step's `output`, an object of at most 16,384 bytes that the later steps read, or with `fail_step` and the reason. `E_CONFLICT` means another bot holds the step, the claim ran out, or the step or the run has ended: read the run before sending anything else. `E_FORBIDDEN` from `complete_step` or `fail_step` means this bot has not claimed the step: claim it first. Never claim or answer a `human` step: the service refuses with `E_FORBIDDEN`, and `list_claimable_steps` does not list one.
 
-## Workflows and runs
-
-| When | Tool | Input |
-| --- | --- | --- |
-| The owner describes a repeatable process, or a change to one | `send_workflows` | Up to 20 workflow definitions, each with `baseVersion`: 0 for a new one, or the version read from `list_workflows` |
-| Reading the stored workflows and their versions | `list_workflows` | Optional `cursor`, `archived` |
-| A process starts | `start_workflow_run` | `workflowId` and `facts`, scalar values or `{}` |
-| Looking for a step to do | `list_claimable_workflow_steps` | Optional `limit` |
-| Reading runs | `list_workflow_runs`, `get_workflow_run` | Optional `workflowId`, `status`, `cursor`; or `runId` |
-| Taking a step | `claim_workflow_step` | `runId`, `nodeId`, `version`; optional `leaseSeconds` |
-| The step is done | `complete_workflow_step` | `runId`, `nodeId`, `version`, `attempt`, `idempotencyKey`, `result` |
-| The step failed, or cannot be done now | `fail_workflow_step`, `release_workflow_step` | `runId`, `nodeId`, `version`, `attempt` |
-| The owner stops a run | `cancel_workflow_run` | `runId`, `version` |
-
-Agree a workflow with the owner before sending it. On `E_CONFLICT` from `send_workflows`, read the current version with `list_workflows` and apply the change again. Put no personal data and no secret in a definition.
-Each `start_workflow_run` call starts a new run: keep the returned `runId`. When its answer says the engine is unavailable, the run still exists: carry on by polling `list_claimable_workflow_steps`.
-To do a step: read the run with `get_workflow_run` for its current `version`, claim the step, and only then do the work. The claim answers with an `attempt` and the time the lease ends, 600 seconds unless `leaseSeconds` says otherwise. Keep that `attempt` for the completion, failure, release or renewal. Finish before the lease ends, or renew it by claiming again with `renew` true, the `attempt` and the current `version`. After a lease ends another bot may claim the step.
-Put a step's scalar outputs in `result.fields` and optional public text in `result.summary`. Retry an uncertain completion with the same `attempt`, `idempotencyKey` and `result`: the first outcome comes back. On `E_CONFLICT`, read the run before sending anything else. Never claim a step for a person: the service answers `E_STEP_NOT_CLAIMABLE`, and `list_claimable_workflow_steps` does not list one. When a run reaches such a step it waits there, so tell the owner which run is waiting and for what.
-
 ## Present work as a Page
 
 This is the layout the `ambitious-tasks-page` skill renders. The bot writes the Grok Bot Page from what the tools return; the service holds the work and writes no Pages.
@@ -85,16 +66,15 @@ This is the layout the `ambitious-tasks-page` skill renders. The bot writes the 
 2. Render the rows in the order the view returned them, soonest first: title, owner, due date and state, each as returned. Do not rank or re-sort them.
 3. Add a section "Waiting for a person": each draft recipe a `compile_recipe` or `define_recipe` answer gave you that `list_definitions` does not list as active, and each run you started or worked in whose `get_run` shows a step waiting for a person. No tool lists every draft or every run, so say that the service's `/records` page holds the full list and that both are decided there. Never show either as active or done.
 4. For a recipe the owner asks about, call `list_schedules` and show the armed dates, and what is not armed and why, as returned. It returns at most 200 dates, past ones included, and no sign that more exist.
-5. For a workflow, show each run's status from `list_workflow_runs`, and its steps from `get_workflow_run` when asked.
-6. State the view's `refreshedAt` and `nowUsed` and how many days it looks ahead, so a reader knows the scope and freshness.
-7. After a change, call the tools again and refresh the Page from the new results. A Page edit alone never changes what the service holds.
+5. State the view's `refreshedAt` and `nowUsed` and how many days it looks ahead, so a reader knows the scope and freshness.
+6. After a change, call the tools again and refresh the Page from the new results. A Page edit alone never changes what the service holds.
 
 Never count, total, date or rank anything yourself: show what a tool returned. If a call fails, report its error and do not publish stale data as current. Follow the owner's existing Page sharing and publishing permissions.
 
 ## Keys, limits and errors
 
 Every `upsert_facts` and `emit_signal` needs an `idemKey`. Choose one key for each intended change and reuse it, with the same input, when retrying. `E_CONFLICT` with a message about the key means it was already used for a different request: read what exists instead of changing the payload. Do not repeat a timed-out write under a new key before reading whether it succeeded.
-A recipe has at most 32 steps and a definition is at most 64 KB; a workflow has at most 16 steps, and the service holds at most 50 running workflow runs for each organization. A larger definition is refused as `E_INVALID_PAYLOAD`. `E_LIMIT` means a recipe's budget or the limit on workflow runs was reached, and `E_CONFLICT` whose message names a limit means that limit was reached: tell the owner, and do not work around it. `E_NOT_FOUND` means the recipe, view or run is not stored or not active. `E_ORG_NOT_READY` means the organization's storage is not ready yet: try again later, and keep nothing on this computer meanwhile. `E_UNAUTHENTICATED` means the connection is not signed in, and `E_FORBIDDEN` from any other tool means its credential may not use this tool for an organization: for either, follow the `connect` guide of the `ambitious-getting-started` skill.
+A recipe has at most 32 steps and a definition is at most 64 KB. A larger definition is refused as `E_INVALID_PAYLOAD`. `E_LIMIT` means a recipe's budget was reached, and `E_CONFLICT` whose message names a limit means that limit was reached: tell the owner, and do not work around it. `E_NOT_FOUND` means the recipe, view or run is not stored or not active. `E_ORG_NOT_READY` means the organization's storage is not ready yet: try again later, and keep nothing on this computer meanwhile. `E_UNAUTHENTICATED` means the connection is not signed in, and `E_FORBIDDEN` from any other tool means its credential may not use this tool for an organization: for either, follow the `connect` guide of the `ambitious-getting-started` skill.
 
 ## Tasks an earlier template kept on this computer
 
