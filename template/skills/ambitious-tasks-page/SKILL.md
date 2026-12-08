@@ -3,7 +3,7 @@ name: ambitious-tasks-page
 description: For the Ambitious Bot only. Present what is due and what waits for a person, from the Ambitious service, in a Grok Bot Page. Use when the Ambitious Bot is asked for a readable work board or a summary of what is due.
 ---
 
-Template version: 0.6.1
+Template version: 0.6.2
 
 # Present work as a Page
 

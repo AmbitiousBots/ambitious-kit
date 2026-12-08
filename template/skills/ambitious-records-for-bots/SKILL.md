@@ -3,7 +3,7 @@ name: ambitious-records-for-bots
 description: For the Ambitious Bot only. Keep records as facts on the Ambitious service. Use when the Ambitious Bot is asked to track things of one kind with fixed fields and stages.
 ---
 
-Template version: 0.6.1
+Template version: 0.6.2
 
 # Keep records as facts
 
