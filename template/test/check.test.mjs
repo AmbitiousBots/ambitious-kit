@@ -202,7 +202,9 @@ test('the instructions are short and hold nothing that changes with a release: n
   assert.deepEqual(namedTools, [...MONITORING_TOOLS, 'check_updates', 'send_compliance_status', ...FACTORY_TOOLS, ...FACT_TOOLS, ...RECIPE_TOOLS, 'get_definition', ...FEEDBACK_QUEUE_TOOLS].sort(), 'the instructions name the tools of the Ambitious connection that a bot may call, and no other');
   assert.equal(namedTools.length, 30);
   assert.match(contents, /`list_definitions`, `get_definition`, `plan_recipe`/u);
-  assert.match(contents, /The read-only `get_definition` tool reads one active recipe or view definition by ID and can include its nodes and edges for a diagram in Pages\./u);
+  assert.match(contents, /The read-only `get_definition` tool reads one active recipe or view definition by ID, and for a recipe can include its graph for a diagram in Pages\./u);
+  assert.equal(published.grants['get-definition-tool'], "Call the Ambitious connection's read-only get_definition tool as normal background work, to read one active recipe or view definition by ID and, for a recipe, its graph for a diagram in Pages, with no secret in any payload.");
+  assert.doesNotMatch(contents, /nodes and edges/u);
   for (const tool of [...RETIRED_RECORD_TOOLS, ...RETIRED_COMMITMENT_TOOLS]) assert(!contents.includes(tool), `the instructions name ${tool}, a tool of the earlier stores that the service is retiring`);
 });
 

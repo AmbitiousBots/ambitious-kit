@@ -7,7 +7,7 @@ import { readJson, repoRoot, sha256, skillOnly, templateRoot } from "./support.m
 const KIT_VERSION = "0.6.2";
 const INSTRUCTIONS_VERSION = 17;
 const INSTRUCTIONS_FIRST_TEMPLATE = "0.6.2";
-const INSTRUCTIONS_SHA256 = "ef3fc8722ee7858a5cf78b946e6edd7dc4ea19d1251eae74a5ce00565d4c8bd3";
+const INSTRUCTIONS_SHA256 = "a8d4a525c36307e83a7d8e669e1fab31408ea5efa5a480d91aa85ab16fe95040";
 const PREVIOUS_INSTRUCTIONS_SHA256 = "359035b1df8893339550e912ba15cae527a367918517be1158305256808f9945";
 const NEW_GRANTS = ["get-definition-tool"];
 const WITHDRAWN_GRANTS = [];
@@ -95,6 +95,11 @@ test(`the README and the package guides name the ${KIT_VERSION} release files an
     assert.ok(notes.includes(required), `the ${KIT_VERSION} release notes say: ${required}`);
   }
   assert.ok(readme.indexOf(`### ${KIT_VERSION}`) < readme.indexOf("### 0.6.1"), "the newest release notes come first, and the earlier ones stay as history");
+  assert.ok(notes.includes("For a recipe, the bot can request its graph for a diagram in Pages."), "the release notes scope the diagram graph to a recipe");
+  assert.ok(readme.includes("Under version 13 or 14 the daily selfcheck applies version 17 itself"), "versions 13 and 14 get the later service tools when the selfcheck applies version 17");
+  assert.ok(readme.includes("That text grants the service tools of versions 15 to 17, including the read-only `get_definition` tool"), "the note names the service tools those bots gain");
+  assert.equal(readme.includes("can call `get_definition` on the same daily selfcheck"), false, "the selfcheck applies version 17; it does not call get_definition");
+  assert.equal(readme.includes("nodes and edges"), false, "the diagram wording names a recipe's graph");
   assert.ok(text("packages", "kit", "README.md").includes(`ambitious-modules-${KIT_VERSION}.mjs`));
   assert.ok(text("packages", "kit-python", "README.md").includes(`ambitious_kit-${KIT_VERSION}.pyz`));
   assert.ok(text("MODULE_CONTRACT.md").includes(`ambitious-install-${KIT_VERSION}.mjs`));

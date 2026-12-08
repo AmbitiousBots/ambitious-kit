@@ -39,7 +39,7 @@
     "feedback-queue-tools": "Call the Ambitious connection's list_unprocessed_feedback and acknowledge_feedback tools, which answer only a credential of the reviewers' organization, when the owner asks for that queue in this bot's own chat.",
     "fact-tools": "Call the Ambitious connection's add_document, get_document, upsert_facts, list_facts, define_view and query_view tools as normal background work, to keep the owner's documents, the facts about each subject and the views over those facts in the owner's organization on the service, with no secret in any payload; a fact is usable as soon as it is written, and only a signed-in member marks a fact verified, on the service's records page.",
     "recipe-tools": "Call the Ambitious connection's define_recipe, compile_recipe, list_definitions, plan_recipe, run_recipe, list_schedules, get_run, emit_signal, list_claimable_steps, claim_step, complete_step and fail_step tools as normal background work, to keep the owner's recipes, start and read their runs, emit signals and do the steps a run hands to a bot, with no secret in any payload; only a signed-in member activates a recipe that waits for a person or answers a step that waits for a person, on the service's records page.",
-    "get-definition-tool": "Call the read-only get_definition tool to read one active recipe or view definition by ID, with optional nodes and edges for a diagram in Pages."
+    "get-definition-tool": "Call the Ambitious connection's read-only get_definition tool as normal background work, to read one active recipe or view definition by ID and, for a recipe, its graph for a diagram in Pages, with no secret in any payload."
   },
   "versions": [
     {
@@ -737,8 +737,8 @@
       "version": 17,
       "firstTemplate": "0.6.2",
       "file": "INSTRUCTIONS.md",
-      "sha256": "ef3fc8722ee7858a5cf78b946e6edd7dc4ea19d1251eae74a5ce00565d4c8bd3",
-      "whitespaceSha256": "0db0595c5b8531378abfe4f58b8534c2b9fdc570cb61f85d8a12e0ce4ee038e7",
+      "sha256": "a8d4a525c36307e83a7d8e669e1fab31408ea5efa5a480d91aa85ab16fe95040",
+      "whitespaceSha256": "e93a1d011c7f17fdaa0f0001b1726e97a178d8cc442d2d7a44e34edac0c7d4c6",
       "variants": [],
       "grants": [
         "owner-chat",
@@ -791,7 +791,7 @@
         "feedback-queue-tools": "Lets a bot of the reviewers' organization read and clear the feedback queue when its owner asks. The service refuses these two tools to every other organization.",
         "fact-tools": "Keeps the owner's documents and facts in one record that recipes, schedules and views read as soon as a fact is written. A fact no longer waits for a person: a person's review is recorded on the fact, and no tool records it.",
         "recipe-tools": "Lets the service, not the bot, run repeatable work, work out its dates from facts and hand a bot its steps. A person activates a recipe compiled from a document and answers each step that waits for a person; no tool does either.",
-        "get-definition-tool": "Lets the bot look up the definition the owner asked about and show its steps or structure in Pages."
+        "get-definition-tool": "Lets the bot look up one active recipe or view the owner asked about and show a recipe's steps or graph in Pages."
       }
     }
   ]

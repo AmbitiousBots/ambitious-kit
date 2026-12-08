@@ -239,6 +239,8 @@ test("the tasks guide keeps work as facts with a view of what is due, lists the 
     "`E_FORBIDDEN` from `complete_step` or `fail_step` means this bot has not claimed the step: claim it first.",
     "call `run_recipe` again with the same `triggerKey`",
     "Use the read-only `get_definition` tool only when this bot's instructions allow it (version 17 or later).",
+    "For a recipe, set `include` to `[\"graph\"]` to get its graph for a diagram in Pages.",
+    "A view comes back as the plain definition.",
     "To do a step: claim it, and only then do the work.",
     "A claim lasts 60 seconds unless `leaseMs` says otherwise, up to 900,000",
     "A signal name is two lower-case words joined by a dot, such as `report.accepted`, and may not start with `fact`, `document` or `subject`.",
@@ -249,6 +251,7 @@ test("the tasks guide keeps work as facts with a view of what is due, lists the 
   }
   for (const kind of STEP_KINDS) assert.ok(guide.includes(`\`${kind}\` `), `the tasks guide describes the step kind ${kind}`);
   assert.doesNotMatch(guide, /fact\.confirmed|`confirms`/u, "the guide names the events and step fields the service has now");
+  assert.doesNotMatch(guide, /nodes and edges/u, "a view comes back as the plain definition; the graph is a recipe's");
   const page = section("tasks", "Present work as a Page");
   for (const required of ["This is the layout the `ambitious-tasks-page` skill renders.", "Do not rank or re-sort them.", 'Add a section "Waiting for a person"', "Never show either as active or done.", "A Page edit alone never changes what the service holds."]) {
     assert.ok(page.includes(required), `the Page layout says: ${required}`);
