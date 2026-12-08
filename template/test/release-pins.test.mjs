@@ -97,7 +97,8 @@ test(`the README and the package guides name the ${KIT_VERSION} release files an
   assert.ok(readme.indexOf(`### ${KIT_VERSION}`) < readme.indexOf("### 0.6.1"), "the newest release notes come first, and the earlier ones stay as history");
   assert.ok(notes.includes("For a recipe, the bot can request its graph for a diagram in Pages."), "the release notes scope the diagram graph to a recipe");
   assert.ok(readme.includes("Under version 13 or 14 the daily selfcheck applies version 17 itself"), "versions 13 and 14 get the later service tools when the selfcheck applies version 17");
-  assert.ok(readme.includes("That text grants the service tools of versions 15 to 17, including the read-only `get_definition` tool"), "the note names the service tools those bots gain");
+  assert.ok(readme.includes("That text grants the fact and recipe tools that versions 15 to 17 share and the read-only `get_definition` tool that version 17 adds"), "the note names the service tools those bots gain");
+  assert.ok(readme.includes("Version 17 (template 0.6.2), the present one, adds `get-definition-tool`."), "the instructions list names version 17 as the present text");
   assert.equal(readme.includes("can call `get_definition` on the same daily selfcheck"), false, "the selfcheck applies version 17; it does not call get_definition");
   assert.equal(readme.includes("nodes and edges"), false, "the diagram wording names a recipe's graph");
   assert.ok(text("packages", "kit", "README.md").includes(`ambitious-modules-${KIT_VERSION}.mjs`));

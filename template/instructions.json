@@ -791,7 +791,7 @@
         "feedback-queue-tools": "Lets a bot of the reviewers' organization read and clear the feedback queue when its owner asks. The service refuses these two tools to every other organization.",
         "fact-tools": "Keeps the owner's documents and facts in one record that recipes, schedules and views read as soon as a fact is written. A fact no longer waits for a person: a person's review is recorded on the fact, and no tool records it.",
         "recipe-tools": "Lets the service, not the bot, run repeatable work, work out its dates from facts and hand a bot its steps. A person activates a recipe compiled from a document and answers each step that waits for a person; no tool does either.",
-        "get-definition-tool": "Lets the bot look up one active recipe or view the owner asked about and show a recipe's steps or graph in Pages."
+        "get-definition-tool": "Lets the bot read one active recipe or view definition the owner asked about, and show a recipe's steps or graph in Pages."
       }
     }
   ]
