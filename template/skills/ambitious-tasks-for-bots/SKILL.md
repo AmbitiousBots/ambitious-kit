@@ -3,7 +3,7 @@ name: ambitious-tasks-for-bots
 description: For the Ambitious Bot only. Track work and when it is due, and repeatable work, on the Ambitious service. Use when the Ambitious Bot is asked to remember work, find what is due, report work done or run a repeatable process.
 ---
 
-Template version: 0.6.1
+Template version: 0.6.2
 
 # Track work
 

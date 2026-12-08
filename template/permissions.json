@@ -158,7 +158,8 @@
       ],
       "optional": [
         "fact-tools",
-        "recipe-tools"
+        "recipe-tools",
+        "get-definition-tool"
       ],
       "rulesOut": []
     },
@@ -169,7 +170,8 @@
       ],
       "optional": [
         "fact-tools",
-        "recipe-tools"
+        "recipe-tools",
+        "get-definition-tool"
       ],
       "rulesOut": []
     },

@@ -14,7 +14,7 @@ const FROM_0_5_0 = /\nTemplate 0\.5\.0 kept [^\n]* on the service through earlie
 const MODULE_OF = { records: "ambitious-records", tasks: "ambitious-tasks", contracts: "ambitious-contracts", compliance: "ambitious-compliance" };
 const EARLIER_SECTION = { records: "Records an earlier template kept on this computer", tasks: "Tasks an earlier template kept on this computer", contracts: "Contracts an earlier template kept on this computer", compliance: "A register an earlier template kept on this computer" };
 const FACT_TOOLS = ["add_document", "get_document", "upsert_facts", "list_facts", "define_view", "query_view"];
-const RECIPE_TOOLS = ["define_recipe", "compile_recipe", "list_definitions", "plan_recipe", "run_recipe", "list_schedules", "get_run", "emit_signal", "list_claimable_steps", "claim_step", "complete_step", "fail_step"];
+const RECIPE_TOOLS = ["define_recipe", "compile_recipe", "list_definitions", "get_definition", "plan_recipe", "run_recipe", "list_schedules", "get_run", "emit_signal", "list_claimable_steps", "claim_step", "complete_step", "fail_step"];
 const WORKFLOW_TOOLS = ["send_workflows", "list_workflows", "start_workflow_run", "list_workflow_runs", "get_workflow_run", "list_claimable_workflow_steps", "claim_workflow_step", "complete_workflow_step", "fail_workflow_step", "release_workflow_step", "cancel_workflow_run"];
 const SERVICE_TOOLS = [...FACT_TOOLS, ...RECIPE_TOOLS];
 const RETIRED_TOOLS = ["ingest_document", "propose_facts", "list_proposals", "get_proposal", "explain_facts", "search_documents", "list_documents", "define_record_type", "list_record_types", "create_record", "update_record", "move_record", "get_record", "query_records", "record_history", "evaluate_workflow", "list_evaluations", "get_evaluation", "propose_commitment", "bind_commitments", "whats_due", "complete_obligation", "get_commitment", "list_commitments"];
@@ -238,6 +238,7 @@ test("the tasks guide keeps work as facts with a view of what is due, lists the 
     "No tool lists every draft or every run, so say that the service's `/records` page holds the full list and that both are decided there.",
     "`E_FORBIDDEN` from `complete_step` or `fail_step` means this bot has not claimed the step: claim it first.",
     "call `run_recipe` again with the same `triggerKey`",
+    "Use the read-only `get_definition` tool only when this bot's instructions allow it (version 17 or later).",
     "To do a step: claim it, and only then do the work.",
     "A claim lasts 60 seconds unless `leaseMs` says otherwise, up to 900,000",
     "A signal name is two lower-case words joined by a dot, such as `report.accepted`, and may not start with `fact`, `document` or `subject`.",

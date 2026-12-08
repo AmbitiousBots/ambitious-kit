@@ -18,7 +18,7 @@ const templateRoutines = routinesOf(text("routines.md"));
 const ACTIONS = ["apply", "apply-published-and-archive", "no-change", "blocked"];
 const SELF_APPLY_GRANT = "verified-self-apply";
 const SELF_APPLY_VERSION = 13;
-const RECORD_GRANTS = ["feedback-queue-tools", "fact-tools", "recipe-tools"];
+const RECORD_GRANTS = ["feedback-queue-tools", "fact-tools", "recipe-tools", "get-definition-tool"];
 const PRESENT = registry.current;
 const OTHER_BOT_TOOL = "UpdateAgent";
 const asIs = ({ name, schedule, prompt }) => ({ name, schedule, prompt });
@@ -112,13 +112,20 @@ test("version 1 to the present version: the oldest published text is planned as 
   }
 });
 
+test("version 16 can apply version 17 with permission to read a definition", (t) => {
+  const { plan } = fixture(t);
+  const update = applied(plan({ ours: versionText(16) }));
+  assert.deepEqual([update.action, update.selfApply, update.instructions.planned.text], ["apply", "granted", present]);
+  assert.deepEqual([update.permissions.added.map(({ grant }) => grant), update.permissions.removed], [["get-definition-tool"], []]);
+});
+
 test("a wording-only update and a grant-adding update are the same action: apply", (t) => {
   const { plan } = fixture(t);
   const grantAdding = applied(plan({ ours: versionText(12) }));
   assert.equal(grantAdding.action, "apply");
-  assert.deepEqual(grantAdding.permissions.added.map(({ grant }) => grant), [SELF_APPLY_GRANT, ...RECORD_GRANTS], "versions 13 to 16 add grants to version 12, and the text is still applied");
+  assert.deepEqual(grantAdding.permissions.added.map(({ grant }) => grant), [SELF_APPLY_GRANT, ...RECORD_GRANTS], "versions 13 to 17 add grants to version 12, and the text is still applied");
   const fromGranting = applied(plan({ ours: versionText(SELF_APPLY_VERSION) }));
-  assert.deepEqual([fromGranting.action, fromGranting.selfApply, fromGranting.permissions.added.map(({ grant }) => grant), fromGranting.instructions.planned.text], ["apply", "granted", RECORD_GRANTS, present], "a bot on version 13 applies version 16 itself, with the grants it adds listed");
+  assert.deepEqual([fromGranting.action, fromGranting.selfApply, fromGranting.permissions.added.map(({ grant }) => grant), fromGranting.instructions.planned.text], ["apply", "granted", RECORD_GRANTS, present], "a bot on version 13 applies version 17 itself, with the grants it adds listed");
   assert.equal(grantAdding.permissions.comparison, "more");
   assert.equal(grantAdding.instructions.planned.text, present);
 
