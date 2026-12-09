@@ -1673,6 +1673,9 @@ test('the weekday due-work digest reads current work and replies only to the own
     assert.ok(guide.includes(`\`${field}\``), field);
   }
   assert.ok(guide.includes("filtered by this bot's owner identity"));
+  assert.ok(guide.includes("For an item outside that set, include it only if `next.who` explicitly names the human owner."));
+  assert.ok(skillOnly('ambitious-getting-started').includes('Create `ambitious-selfcheck` active.'));
+  assert.ok(skillOnly('ambitious-records-for-bots').includes('If the digest cannot read the guide, report the failed check and stop before fetching anything.'));
   assert.ok(guide.includes('If either truncated flag is true, a bucket count exceeds its returned rows, or a required read fails'));
   assert.deepEqual(permissions.routines[routine.name], {
     requires: ['owner-chat'],

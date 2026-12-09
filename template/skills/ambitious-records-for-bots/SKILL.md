@@ -7,15 +7,16 @@ Template version: 0.6.3
 
 # Records and due work
 
-A record is a subject and the facts about it, in the owner's organization on the service. Use the Ambitious connection's tools, such as `upsert_facts`, `list_facts`, `define_view` and `query_view`, only when this bot's instructions allow them (version 15 or later); otherwise call none and tell the owner.
+For subject facts and views, use `upsert_facts`, `list_facts`, `define_view` and `query_view`, only when this bot's instructions allow them (version 15 or later); otherwise call none and tell the owner.
 
-Use `upsert_item` for records and `list_items` or `get_due_work` for reads only when this bot's instructions allow them (version 18 or later). For the weekday digest, follow the records guide to select matching rows. Never write during the digest.
+Use `upsert_item` for records and `list_items` or `get_due_work` for reads only when this bot's instructions allow them (version 18 or later). Follow the guide for the read-only weekday digest.
 
 ```sh
 node "${AMBITIOUS_HOME:-/workspace/ambitious}/bin/ambitious-modules" guide records --json
 ```
 
-If `guide` fails, first fetch the pinned installer (`ambitious-module-installer` skill).
+If the digest cannot read the guide, report the failed check and stop before fetching anything.
+For interactive work: If `guide` fails, first fetch the pinned installer (`ambitious-module-installer` skill).
 
 Hard rules:
 
