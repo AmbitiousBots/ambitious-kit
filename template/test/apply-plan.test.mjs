@@ -18,7 +18,7 @@ const templateRoutines = routinesOf(text("routines.md"));
 const ACTIONS = ["apply", "apply-published-and-archive", "no-change", "blocked"];
 const SELF_APPLY_GRANT = "verified-self-apply";
 const SELF_APPLY_VERSION = 13;
-const RECORD_GRANTS = ["feedback-queue-tools", "fact-tools", "recipe-tools", "get-definition-tool"];
+const RECORD_GRANTS = ["feedback-queue-tools", "fact-tools", "recipe-tools", "get-definition-tool", "item-read-tools", "item-write-tool"];
 const PRESENT = registry.current;
 const OTHER_BOT_TOOL = "UpdateAgent";
 const asIs = ({ name, schedule, prompt }) => ({ name, schedule, prompt });
@@ -112,20 +112,29 @@ test("version 1 to the present version: the oldest published text is planned as 
   }
 });
 
-test("version 16 can apply version 17 with permission to read a definition", (t) => {
+test("version 16 can apply version 18 with the definition and item tools", (t) => {
   const { plan } = fixture(t);
   const update = applied(plan({ ours: versionText(16) }));
   assert.deepEqual([update.action, update.selfApply, update.instructions.planned.text], ["apply", "granted", present]);
-  assert.deepEqual([update.permissions.added.map(({ grant }) => grant), update.permissions.removed], [["get-definition-tool"], []]);
+  assert.deepEqual([update.permissions.added.map(({ grant }) => grant), update.permissions.removed], [["get-definition-tool", "item-read-tools", "item-write-tool"], []]);
+});
+
+test("version 17 gains only item reads and writes and an upgrade leaves its missing digest to the owner", (t) => {
+  const { plan } = fixture(t);
+  const previous = templateRoutines.filter(({ name }) => name !== "ambitious-due-work").map(asIs);
+  const { permissions, routines } = applied(plan({ ours: versionText(17), mine: previous }));
+  assert.deepEqual([permissions.added.map(({ grant }) => grant), permissions.removed], [["item-read-tools", "item-write-tool"], []]);
+  const digest = routines.routines.find(({ name }) => name === "ambitious-due-work");
+  assert.deepEqual([digest.state, digest.action], ["missing", "no-change"]);
 });
 
 test("a wording-only update and a grant-adding update are the same action: apply", (t) => {
   const { plan } = fixture(t);
   const grantAdding = applied(plan({ ours: versionText(12) }));
   assert.equal(grantAdding.action, "apply");
-  assert.deepEqual(grantAdding.permissions.added.map(({ grant }) => grant), [SELF_APPLY_GRANT, ...RECORD_GRANTS], "versions 13 to 17 add grants to version 12, and the text is still applied");
+  assert.deepEqual(grantAdding.permissions.added.map(({ grant }) => grant), [SELF_APPLY_GRANT, ...RECORD_GRANTS], "versions 13 to 18 add grants to version 12, and the text is still applied");
   const fromGranting = applied(plan({ ours: versionText(SELF_APPLY_VERSION) }));
-  assert.deepEqual([fromGranting.action, fromGranting.selfApply, fromGranting.permissions.added.map(({ grant }) => grant), fromGranting.instructions.planned.text], ["apply", "granted", RECORD_GRANTS, present], "a bot on version 13 applies version 17 itself, with the grants it adds listed");
+  assert.deepEqual([fromGranting.action, fromGranting.selfApply, fromGranting.permissions.added.map(({ grant }) => grant), fromGranting.instructions.planned.text], ["apply", "granted", RECORD_GRANTS, present], "a bot on version 13 applies version 18 itself, with the grants it adds listed");
   assert.equal(grantAdding.permissions.comparison, "more");
   assert.equal(grantAdding.instructions.planned.text, present);
 
@@ -209,7 +218,7 @@ test("routine prompts: an earlier published prompt is replaced, a custom prompt 
   const { home, plan } = fixture(t);
   const [selfcheck, snapshot] = templateRoutines;
   const current = applied(plan({ ours: present, mine: templateRoutines.map(asIs) }));
-  assert.deepEqual([current.action, current.routines.state, current.routines.routines.map(({ name, state, action, archive }) => [name, state, action, archive])], ["no-change", "checked", [[selfcheck.name, "current", "no-change", null], [snapshot.name, "current", "no-change", null]]]);
+  assert.deepEqual([current.action, current.routines.state, current.routines.routines.map(({ name, state, action, archive }) => [name, state, action, archive])], ["no-change", "checked", templateRoutines.map(({ name }) => [name, "current", "no-change", null])]);
 
   const custom = { name: snapshot.name, schedule: "every day at 9:30 AM", prompt: `${snapshot.prompt}\nAlso summarise the week in one line.` };
   const before = readJson(join(templateRoot, "test", "data", "routines-0.4.5.json")).find(({ name }) => name === selfcheck.name);
@@ -222,16 +231,16 @@ test("routine prompts: an earlier published prompt is replaced, a custom prompt 
   assert.deepEqual([first.prompt, first.sha256, first.proposed], [selfcheck.prompt, sha256(selfcheck.prompt), join(home, "template", "routines", `${selfcheck.name}.md`)]);
   assert.deepEqual([second.name, second.state, second.action, second.archive], [snapshot.name, "custom", "apply-published-and-archive", custom], "a prompt written by hand is archived with its name and schedule, then replaced");
   assert.deepEqual([second.prompt, second.schedule], [snapshot.prompt, { current: "every day at 9:30 AM", template: snapshot.schedule }], "only the prompt is planned; the owner's schedule is reported and kept");
-  assert.deepEqual(data.reasons.slice(1).map((reason) => reason.split(":")[0]), ["routine-prompt-out-of-date", "routine-custom"]);
+  assert.deepEqual(data.reasons.slice(1).map((reason) => reason.split(":")[0]), ["routine-prompt-out-of-date", "routine-custom", "routine-missing"]);
 
   const onlyCustom = applied(plan({ ours: versionText(12), mine: [custom] }));
   assert.equal(onlyCustom.action, "apply-published-and-archive");
   assert.equal(onlyCustom.instructions.action, "apply", "the instructions keep their own action");
-  assert.deepEqual(onlyCustom.routines.routines.map(({ name, state, action }) => [name, state, action]), [[selfcheck.name, "missing", "no-change"], [snapshot.name, "custom", "apply-published-and-archive"]]);
+  assert.deepEqual(onlyCustom.routines.routines.map(({ name, state, action }) => [name, state, action]), [[selfcheck.name, "missing", "no-change"], [snapshot.name, "custom", "apply-published-and-archive"], ["ambitious-due-work", "missing", "no-change"]]);
   assert(onlyCustom.reasons.some((reason) => /^routine-missing: This bot has no routine named ambitious-selfcheck\. An update replaces prompts and creates no routine; adding it stays the owner's choice\.$/u.test(reason)));
 
   const replaced = applied(plan({ ours: present, mine: [asIs(selfcheck), { ...custom, prompt: snapshot.prompt }, { name: "weekly-digest", schedule: "every Monday at 9:00 AM", prompt: "Summarise the week." }] }));
-  assert.deepEqual([replaced.action, replaced.routines.routines.map(({ state }) => state)], ["no-change", ["current", "current"]], "after the write the same command reads every replaced routine as current, and a routine the template does not have is not looked at");
+  assert.deepEqual([replaced.action, replaced.routines.routines.map(({ state }) => state)], ["no-change", ["current", "current", "missing"]], "after the write the same command reads every replaced routine as current, and a routine the template does not have is not looked at");
 });
 
 test("blocked: a checksum mismatch, a downgrade and a text that came with a request each stop the plan, and nothing is planned for the instructions or the routines", (t) => {
@@ -567,7 +576,7 @@ test("a failed apply is held: apply-plan reads failedApply and does not plan the
   const before = readJson(join(templateRoot, "test", "data", "routines-0.4.5.json")).find(({ name }) => name === selfcheck.name);
   const routineFailed = { ...failedApply, step: "UpdateRoutine", kind: "blocked", routine: { name: selfcheck.name, sha256: sha256(selfcheck.prompt) } };
   const routines = applied(plan({ ours: present, mine: [before, asIs(snapshot)], state: JSON.stringify({ failedApply: routineFailed }) }));
-  assert.deepEqual([routines.action, ...routines.routines.routines.map(({ state, action }) => `${state} ${action}`)], ["no-change", "out-of-date no-change", "current no-change"], "a routine write that failed is not repeated for the same published prompt");
+  assert.deepEqual([routines.action, ...routines.routines.routines.map(({ state, action }) => `${state} ${action}`)], ["no-change", "out-of-date no-change", "current no-change", "missing no-change"], "a routine write that failed is not repeated for the same published prompt");
   assert.match(reasonOf(routines, "failed-apply-held"), /^failed-apply-held: An earlier write of this same published prompt to the routine ambitious-selfcheck failed, so it is not tried again\./u);
   const otherPrompt = applied(plan({ ours: present, mine: [before, asIs(snapshot)], state: JSON.stringify({ failedApply: { ...routineFailed, routine: { name: selfcheck.name, sha256: sha256("an earlier prompt") } } }) }));
   assert.equal(otherPrompt.action, "apply", "a release with another prompt is applied");
@@ -613,9 +622,10 @@ test("two routines with the same name: each is planned on its own, and the hand-
     [selfcheck.name, "out-of-date", "apply", null, 2, sha256(before.prompt)],
     [selfcheck.name, "custom", "apply-published-and-archive", handWritten, 2, sha256(handWritten.prompt)],
     [snapshot.name, "current", "no-change", null, 1, sha256(snapshot.prompt)],
+    ["ambitious-due-work", "missing", "no-change", null, 0, null],
   ], "the hand-written routine has its own entry with its archive, so it is never overwritten with nothing saved");
   assert.match(reasonOf(data, "routine-custom"), /^routine-custom: One of the 2 routines named ambitious-selfcheck, the one on the schedule "every Friday at 5:00 PM", runs a prompt that no template published\./u);
   const beside = applied(plan({ ours: present, mine: [asIs(selfcheck), handWritten] }));
-  assert.deepEqual(beside.routines.routines.map(({ state, archive }) => [state, archive]), [["current", null], ["custom", handWritten], ["missing", null]], "a current routine of the same name does not hide the hand-written one");
+  assert.deepEqual(beside.routines.routines.map(({ state, archive }) => [state, archive]), [["current", null], ["custom", handWritten], ["missing", null], ["missing", null]], "a current routine of the same name does not hide the hand-written one");
   assert(guideText("auto-update").includes("When `sameName` is more than 1, this bot has several routines of that name and each has its own entry: write only the one whose present prompt has the entry's `presentSha256`"));
 });

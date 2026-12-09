@@ -158,5 +158,19 @@
         ]
       }
     ]
+  },
+  "ambitious-due-work": {
+    "current": {
+      "firstTemplate": "0.6.3",
+      "whitespaceSha256": "476559b1e709ecad46b755e2878ac81601985b87fff89048a4e4f42991c84d3b",
+      "variants": [
+        {
+          "template": "0.6.3",
+          "whitespaceSha256": "5093b646c99ce060620bced0f09bf32d5f6c012bf29e5c172993fc6dadad6ee3",
+          "difference": "Ends with the added line \"Destination: the run's reply, in this bot's own chat\"."
+        }
+      ]
+    },
+    "earlier": []
   }
 }

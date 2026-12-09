@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bot template",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "version", "instructions", "skills", "routines"],
+  "properties": {
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "version": { "type": "string" },
+    "instructions": { "type": "string" },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "body"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "body": { "type": "string" }
+        }
+      }
+    },
+    "routines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "schedule", "timeZone", "destination", "prompt", "paused"],
+        "properties": {
+          "name": { "type": "string" },
+          "schedule": { "type": "string" },
+          "timeZone": { "type": "string" },
+          "destination": { "type": "string" },
+          "prompt": { "type": "string" },
+          "paused": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

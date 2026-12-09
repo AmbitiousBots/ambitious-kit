@@ -82,7 +82,8 @@
         "server-info-tool",
         "active-snapshot",
         "ambitious-connection-setup",
-        "owner-confirmed-endpoint"
+        "owner-confirmed-endpoint",
+        "item-read-tools"
       ],
       "rulesOut": [
         "other-connection-tools"
@@ -113,7 +114,9 @@
         "modules"
       ],
       "optional": [
-        "fact-tools"
+        "fact-tools",
+        "item-read-tools",
+        "item-write-tool"
       ],
       "rulesOut": []
     },
@@ -226,6 +229,19 @@
         "compliance-status-tool"
       ],
       "rulesOut": []
+    },
+    "ambitious-due-work": {
+      "requires": [
+        "owner-chat"
+      ],
+      "optional": [
+        "item-read-tools"
+      ],
+      "rulesOut": [
+        "item-write-tool",
+        "report-tool",
+        "feedback-tool"
+      ]
     },
     "Routines from packs": {
       "requires": [
