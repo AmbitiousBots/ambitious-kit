@@ -1,16 +1,14 @@
 {
-  "about": "The connector offers the Ambitious service tools and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed. The name of the connector plays no part.",
+  "about": "The connector has the three tools and server_info was called. It returned the identity of the Ambitious monitoring service, so the identity is confirmed. The name of the connector plays no part.",
   "connectors": [
     {
-      "name": "Workspace tools",
+      "name": "Reports for the team",
       "tools": [
-        "add_document",
-        "check_updates",
         "factory_environment",
         "factory_match",
         "factory_plan",
         "factory_version",
-        "get_document",
+        "send_compliance_status",
         "send_feedback",
         "send_report",
         "server_info"
@@ -18,31 +16,29 @@
       "serverInfo": {
         "endpoint": "https://ambitiousbots.com/api/mcp",
         "identity": "ambitiousbots.com/mcp/v1",
-        "service": "ambitious",
+        "service": "ambitious-monitoring",
         "tools": [
-          "add_document",
-          "check_updates",
           "factory_environment",
           "factory_match",
           "factory_plan",
           "factory_version",
-          "get_document",
+          "send_compliance_status",
           "send_feedback",
           "send_report",
           "server_info"
         ],
-        "version": "1.1.0"
+        "version": "1.0.0"
       }
     }
   ],
   "expected": {
-    "monitoring": "Workspace tools",
+    "monitoring": "Reports for the team",
     "identity": "confirmed",
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
-        "name": "Workspace tools",
+        "name": "Reports for the team",
         "kind": "monitoring",
         "identity": "confirmed"
       }

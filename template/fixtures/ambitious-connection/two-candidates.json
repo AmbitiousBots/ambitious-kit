@@ -1,16 +1,22 @@
 {
-  "about": "Two connectors match Ambitious service tool sets (one with server_info and check_updates, and one with the legacy send_report tool set during rollout). Each is reported, none is chosen, and the owner decides which one to keep.",
+  "about": "Two connectors offer the three tools. Each is reported, none is chosen, and the owner decides which one to keep.",
   "connectors": [
     {
-      "name": "Workspace",
+      "name": "Monitoring",
       "tools": [
-        "server_info",
-        "check_updates"
+        "factory_environment",
+        "factory_match",
+        "factory_plan",
+        "factory_version",
+        "send_compliance_status",
+        "send_feedback",
+        "send_report",
+        "server_info"
       ],
       "serverInfo": null
     },
     {
-      "name": "Workspace (old)",
+      "name": "Monitoring (old)",
       "tools": [
         "server_info",
         "send_report",
@@ -26,12 +32,12 @@
     "toolsNotRead": [],
     "connectors": [
       {
-        "name": "Workspace",
+        "name": "Monitoring",
         "kind": "monitoring",
         "identity": "not confirmed"
       },
       {
-        "name": "Workspace (old)",
+        "name": "Monitoring (old)",
         "kind": "monitoring",
         "identity": "not confirmed"
       }
