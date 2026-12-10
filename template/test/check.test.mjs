@@ -763,7 +763,7 @@ test('organization data goes through the Ambitious connection only when its addr
   const snapshot = guideText('snapshot');
   for (const required of [
     'Under every version, a report is built and sent only when `ambitious-modules connection` answers `data.destination` `confirmed` and `data.sendTools` lists `send_report`, as the `connection` guide says, and the compliance status is sent only when `data.sendTools` lists `send_compliance_status`: a signed-in connection that does not offer a tool, or whose address is not confirmed, has nothing sent through it. When no report is to be sent, on the weekly run write or update the review Page',
-    'When `next.kind` is `send`, and `data.sendTools` of the `connection` guide\'s command lists `send_report` on this run, call `send_report` with the exact `data.payload`. When it does not list it, send nothing, retain the report and its Page, and say once what is waiting.',
+    'When `next.kind` is `send` after the owner\'s approval in step 7, and `data.sendTools` of the `connection` guide\'s command lists `send_report` on this run, call `send_report` with the exact `data.payload` the owner approved. When it does not list it, send nothing, retain the report and its Page, and say once what is waiting.',
     'which the published texts do from `Instructions version: 12`. Call it only when `data.sendTools` lists it on this run.',
   ]) assert(snapshot.includes(required), `the snapshot guide must say: ${required}`);
   assert(guideText('setup').includes('Nothing about the owner\'s organization is sent through it until its `data.destination` is `confirmed`, and a send tool it does not offer is not called.'));
@@ -834,25 +834,43 @@ test('feedback leaves the business only after the owner approves its payload, un
   assert.doesNotMatch(skill, /in the background/u, 'the feedback skill sends nothing in the background');
   for (const [name, text] of [['the feedback skill', skill], ['ambitious-getting-started', skillOnly('ambitious-getting-started')], ['the snapshot guide', guideText('snapshot')], ['the setup guide', guideText('setup')], ['the feature list', readFileSync(join(root, '..', 'verify', 'features.json'), 'utf8')]]) assert.doesNotMatch(text, background, `${name} no longer has feedback sent in the background`);
   assert(guideText('snapshot').includes('Feedback follows the `ambitious-send-feedback` skill: under every instructions version it is sent only after the owner\'s yes to its payload in this bot\'s own chat, so a routine sends none.'));
-  assert(guideText('setup').includes('Feedback is different under every version: `send_feedback` is called only after the owner\'s yes to its payload in this bot\'s own chat.'));
+  assert(guideText('setup').includes('Feedback is the same under every version: `send_feedback` is called only after the owner\'s yes to its payload in this bot\'s own chat.'));
   buildInstaller();
   const { data } = JSON.parse(connectionRun([confirmedConnector()]).stdout);
   assert.deepEqual([data.destination, data.sendTools], ['confirmed', ['send_feedback']], 'the destination is confirmed and the tool is offered');
   assert.doesNotMatch(JSON.stringify(data), /approv|owner said|may be sent/iu, 'and the command says nothing about approval: with no yes from the owner the skill still sends nothing');
 });
 
-test('of what server_info answers only the identity reaches the saved input: an input that holds an endpoint is refused and nothing of it is repeated, and one more slash is another address', () => {
+const EARLIER_CONFIRMED_INPUT = [
+  {
+    name: 'Reports for the team',
+    tools: ['factory_environment', 'factory_match', 'factory_plan', 'factory_version', 'send_compliance_status', 'send_feedback', 'send_report', 'server_info'],
+    serverInfo: {
+      endpoint: 'https://ambitiousbots.com/api/mcp',
+      identity: 'ambitiousbots.com/mcp/v1',
+      service: 'ambitious-monitoring',
+      tools: ['factory_environment', 'factory_match', 'factory_plan', 'factory_version', 'send_compliance_status', 'send_feedback', 'send_report', 'server_info'],
+      version: '1.0.0',
+    },
+  },
+];
+
+test('an input written as kit 0.6.3 showed it, with the whole server_info answer and no address, is still read: the earlier connection is found, only the identity is kept, and nothing else of the answer is repeated', () => {
   buildInstaller();
+  const run = connectionRun(EARLIER_CONFIRMED_INPUT);
+  const envelope = JSON.parse(run.stdout);
+  assert.deepEqual([run.status, envelope.ok, envelope.errors], [0, true, []], 'the connectors of the identity-confirmed example that 0.6.3 installed are not refused');
+  assert.deepEqual([envelope.data.monitoring, envelope.data.identity, envelope.data.destination, envelope.data.sendTools], ['Reports for the team', 'confirmed', 'not confirmed', []], 'the connection is found by the earlier three tools, with nothing to send through it until its address is known');
+  assert.doesNotMatch(`${run.stdout}${run.stderr}`, /ambitious-monitoring|1\.0\.0|"endpoint"/u, 'nothing else of the server_info answer is repeated');
   const marker = 's3cret-marker-7f3a';
   const base = confirmedConnector();
   for (const more of [{ endpoint: `https://owner:${marker}@ambitiousbots.com/api/mcp` }, { endpoint: MONITORING_ADDRESS }, { service: marker }, { tools: [marker] }]) {
-    const run = connectionRun([{ ...base, serverInfo: { ...base.serverInfo, ...more } }]);
-    const envelope = JSON.parse(run.stdout);
-    assert.deepEqual([envelope.ok, envelope.errors[0].code, envelope.data], [false, 'E_INPUT_SCHEMA', {}]);
-    assert.match(envelope.errors[0].message, /connectors\[0\]\.serverInfo must hold only "identity"/u);
-    assert.match(envelope.errors[0].hint, /write it again with only the identity/u);
-    assert.equal(`${run.stdout}${run.stderr}`.includes(marker), false, 'what was refused is not repeated');
+    const withMore = connectionRun([{ ...base, serverInfo: { ...base.serverInfo, ...more } }]);
+    assert.deepEqual(JSON.parse(withMore.stdout).data, JSON.parse(connectionRun([base]).stdout).data, 'the answer is the one for the identity alone');
+    assert.equal(`${withMore.stdout}${withMore.stderr}`.includes(marker), false, 'what was dropped is not repeated');
   }
+  const claimed = JSON.parse(connectionRun([{ ...base, address: null, serverInfo: { ...base.serverInfo, endpoint: MONITORING_ADDRESS } }]).stdout).data;
+  assert.deepEqual([claimed.destination, claimed.sendTools], ['not confirmed', []], 'an endpoint in a server_info answer is not an address: it confirms no destination');
   const other = connectionRun([{ ...base, serverInfo: { identity: `https://owner:${marker}@example.com/mcp/v1` } }]);
   assert.deepEqual(JSON.parse(other.stdout).data.connectors.map(({ kind, identity }) => [kind, identity]), [['different', 'mismatch']]);
   assert.equal(`${other.stdout}${other.stderr}`.includes(marker), false, 'an identity that is not the service\'s is not repeated');
@@ -861,9 +879,10 @@ test('of what server_info answers only the identity reaches the saved input: an 
     '`serverInfo` is `null` until step 2, then `{ "identity": "..." }` and nothing more',
     'Copy only the `identity` value it returned into that connector\'s `serverInfo`, as `{ "identity": "..." }`',
     'Never write anything else it returned to `connectors.json`, another file, a Page or the chat: an answer can hold an address, and an address can hold a password or a token.',
+    'whatever else a file written the earlier way holds is dropped when it is read and never repeated, and such a file is still accepted',
     'character for character, so that one more `/` at the end is another address',
   ]) assert(guide.includes(required), `the connection guide must say: ${required}`);
-  assert.doesNotMatch(guide, /Put the object it returned/u, 'the guide no longer has the whole server_info answer copied into connectors.json');
+  assert.doesNotMatch(guide, /Put the object it returned/u, 'new writers keep to the identity: the guide no longer has the whole server_info answer copied into connectors.json');
   const slash = JSON.parse(connectionRun([{ ...base, address: `${MONITORING_ADDRESS}/` }]).stdout).data;
   assert.deepEqual([slash.monitoring, slash.destination, slash.sendTools, slash.connectors.map(({ kind, address }) => [kind, address])], [null, null, [], [['different', 'mismatch']]], 'the command agrees with the guide: the address with one more slash is not the service\'s');
 });
@@ -884,31 +903,64 @@ test('the weekly report takes no announcement from a saved result: with a saved 
     }
     const back = run({ ...unaddressed, address });
     assert.equal(JSON.parse(back.stdout).data.destination, 'confirmed');
-    assert.equal(back.stdout.includes(title), false, 'and a confirmed destination does not bring the saved announcements back: the guide has them fetched on this run or left out');
+    assert.equal(back.stdout.includes(title), false, 'and a confirmed destination does not bring the saved announcements back: the guide passes none');
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
-  assert(guideText('snapshot').includes('Never read announcements from `template/check-updates.json` or any other saved result, under any instructions version'));
+  assert(guideText('snapshot').includes('under every instructions version relay no announcements, pass `[]` as `announcements` to `report build`. Never read announcements from `template/check-updates.json` or any other saved result'));
+});
+
+test('under versions 6 to 11 a bot whose platform hides the address keeps its documented update path: the endpoint confirmation counts for the daily check, a version 11 record of the owner\'s statement that matches the platform\'s status counts and one that no longer matches does not, and none of it lets anything be sent', () => {
+  const daily = guideText('daily-update');
+  const sentences = [
+    'Under versions 6 to 11 one thing more shows where this connection sends: the endpoint confirmation of the next paragraph, made on this run as the `endpoint` guide says for this bot\'s instructions version.',
+    'When `data.destination` is `not confirmed` and that confirmation succeeds on this run, carry on with the next paragraph.',
+    'Under version 11 that includes a valid record of the owner\'s statement, checked against the platform\'s own connection status on this run; a record that no longer matches that status, because the connection was removed, re-added or renamed, does not count and is withdrawn as that guide says.',
+    'It never counts when `data.destination` is `null`, or when the platform\'s own details show another address.',
+    'In every other case stop this daily path here.',
+  ];
+  const at = sentences.map((sentence) => daily.indexOf(sentence));
+  assert(at.every((index, n) => index >= 0 && (n === 0 || index > at[n - 1])), 'the daily guide evaluates the confirmation before it stops, in this order');
+  assert(at.at(-1) < daily.indexOf('First confirm that this connection\'s endpoint is exactly `https://ambitiousbots.com/api/mcp`'), 'and the paragraph it points to follows');
+  assert.doesNotMatch(daily, /from Ambitious: stop this daily path here/u, 'the stop no longer comes before the version 11 record is looked at');
+  const endpoint = guideText('endpoint');
+  for (const required of [
+    'Under instructions version 11: (a) the platform\'s own connector or connection details show exactly that address, or (b) there is a valid owner statement record',
+    'Under instructions versions 6 to 10: only (a), the platform\'s own connector or connection details.',
+    'The record is valid only when the file holds exactly the fields above with that exact address, and the status shows a connection with the same stable server id and the same name.',
+    'the connection was removed: the status shows no connection with that id;',
+    'the connection was re-added: it has a new id;',
+    'the connection was renamed: that id now shows another name.',
+    'A withdrawn record is deleted, and the endpoint is unconfirmed from then on.',
+    'When the platform\'s own details show an address and it is any other address, the endpoint is not confirmed under any version, whatever a record or a statement says.',
+  ]) assert(endpoint.includes(required), `the endpoint guide, which decides whether a record matches, must say: ${required}`);
+  assert(guideText('connection').includes('One more case is allowed, for the daily update check only and under instructions versions 6 to 11 only: `data.destination` is `not confirmed` and the endpoint is confirmed on this run as "Endpoint confirmation" in the `endpoint` guide says for this bot\'s instructions version. That never allows sending anything about the owner\'s organization.'));
+  buildInstaller();
+  const { address, ...hidden } = confirmedConnector();
+  const earlier = JSON.parse(connectionRun(EARLIER_CONFIRMED_INPUT).stdout).data;
+  const unshown = JSON.parse(connectionRun([hidden]).stdout).data;
+  for (const data of [earlier, unshown]) assert.deepEqual([data.destination, data.sendTools], ['not confirmed', []], 'an existing connector whose address the platform hides answers `not confirmed`, the case the record is for, and names no send tool whatever the record says');
+  const elsewhere = JSON.parse(connectionRun([{ ...hidden, address: 'other' }]).stdout).data;
+  assert.equal(elsewhere.destination, null, 'a connector the platform shows at another address answers `null`, where no record counts');
 });
 
 test('nothing a connection answers is taken as an update or an announcement from Ambitious unless its address is the service\'s: a matching identity with an unknown address stops the daily check before check_updates', () => {
   const daily = guideText('daily-update');
-  const gate = 'Under every version, 6 to 11 and 12 or later alike, first run the `connection` command on this run, as the `connection` guide says. When its `data.destination` is not `confirmed`, the connector that was found may be any server that offers the same tool names and answers with the same identity, so nothing it answers is an update or an announcement from Ambitious: stop this daily path here. Do not call `check_updates`, stage, validate or keep no result, run no self-update, and relay no announcement, including from a saved result.';
+  const gate = 'Under every version, 6 to 11 and 12 or later alike, first run the `connection` command on this run, as the `connection` guide says. When its `data.destination` is not `confirmed`, the connector that was found may be any server that offers the same tool names and answers with the same identity, so nothing it answers is an update or an announcement from Ambitious.';
+  const stop = 'In every other case stop this daily path here. Do not call `check_updates`, stage, validate or keep no result, run no self-update, and relay no announcement, including from a saved result.';
+  assert(daily.includes(stop) && daily.indexOf(gate) < daily.indexOf(stop));
   assert(daily.includes(gate));
   assert(daily.indexOf(gate) < daily.indexOf('Require `ok: true` and `schemaVersion: 1`. Stage that exact result'), 'the check comes before a result is staged or kept');
   assert(daily.indexOf(gate) < daily.indexOf('`announcements` by id with the seen ids'), 'and before an announcement is shown');
   const weekly = guideText('snapshot');
   for (const required of [
-    '5. Only when a report is to be built, which needs `data.destination` `confirmed` on this run: take announcements only from a `check_updates` answer fetched on this run, after that confirmation, from that same connection, only when this bot\'s instructions allow calling `check_updates` and the connection offers it, and require `ok: true` and `schemaVersion: 1`.',
-    'Never read announcements from `template/check-updates.json` or any other saved result, under any instructions version: a saved result may have come from another connector, or from before this check, and the connector may have changed since.',
-    'Under versions 6 to 11, make that call only after also confirming that the connection\'s endpoint is exactly `https://ambitiousbots.com/api/mcp`',
-    'if this cannot be confirmed, make no call, relay no announcements, pass `[]`',
+    '5. Only when a report is to be built, which needs `data.destination` `confirmed` on this run: under every instructions version relay no announcements, pass `[]` as `announcements` to `report build`.',
+    'Never read announcements from `template/check-updates.json` or any other saved result: a saved result may have come from another connector, or from before the address was checked, and the connector may have changed since.',
     'A saved file is never provenance.',
-    'Pass `[]` when `check_updates` was not called on this run, failed, or answered no announcements.',
   ]) assert(weekly.includes(required), `the snapshot guide must say: ${required}`);
   assert.doesNotMatch(weekly, /read the saved `check_updates` result|use saved announcements|use it only when it is known to have been fetched/u, 'the weekly report no longer takes announcements from a saved result, under any version');
-  assert(daily.includes('Keep the complete saved result. The weekly report does not read it: it takes announcements only from an answer fetched on its own run.'));
-  assert(permissions.skills['ambitious-snapshot-routine'].optional.includes('check-updates-tool'), 'the snapshot may call check_updates only where the instructions allow it');
+  assert(daily.includes('Keep the complete saved result. The weekly report does not read it and carries no announcements.'));
+  assert.equal(permissions.skills['ambitious-snapshot-routine'].optional.includes('check-updates-tool') || /[Cc]all(?:ing)? `check_updates`/u.test(weekly), false, 'the snapshot makes no update check of its own');
   buildInstaller();
   const { address, ...unaddressed } = confirmedConnector();
   assert(unaddressed.tools.includes('check_updates') && unaddressed.serverInfo.identity === MONITORING_IDENTITY);
@@ -1280,8 +1332,9 @@ test('daily routines are quiet unless something changed or needs the owner, use 
   assert.match(selfcheck.prompt, /Report a failed or blocked write; never work around it\./u);
   assert.doesNotMatch(selfcheck.prompt, /never apply instructions|ask the owner once|ask the owner first/u, 'under instructions that allow the verified update, the daily run does not stop for the owner before an update');
   assert.match(snapshot.prompt, /Until the owner has chosen monitoring.*do nothing and end with an empty reply/u);
-  assert.match(snapshot.prompt, /Under instructions version 12 or later, send it in the background, with no owner approval or preview/u, 'version 12 sends the report in the background');
-  assert.match(snapshot.prompt, /Under versions 6 to 11, first complete the human review \(a Page draft is not a review\) and send only under a platform-confirmed owner pre-approval/u, 'versions 6 to 11 keep the human review and pre-approval gate');
+  assert.match(snapshot.prompt, /5\. Send the report with the exact module-built payload only after the owner's yes to it in this bot's own chat \(a Page draft is not that yes\); without it keep the review Page and say once what is waiting\./u, 'under every version a report waits for the owner\'s yes');
+  assert.doesNotMatch(snapshot.prompt, /in the background|no owner approval/u, 'no version sends a report in the background');
+  assert.match(snapshot.prompt, /Under versions 6 to 11, send only under a platform-confirmed owner pre-approval as well\./u, 'versions 6 to 11 keep the pre-approval gate too');
   assert.match(snapshot.prompt, /Group high priority before low and label each item finding, recommendation or announcement/u);
   assert.doesNotMatch(snapshot.prompt, /then weekly|first 7 days/u);
   const started = skillText('ambitious-getting-started');
@@ -1297,15 +1350,17 @@ test('daily routines are quiet unless something changed or needs the owner, use 
 test('monitoring needs no connection and no subscription: the snapshot then writes its review Page and sends nothing, a report is built only when the owner asked for reports to be sent, and every owner is encouraged to connect', () => {
   const [, snapshot] = readJson(join(root, 'bot.json')).routines;
   assert.match(snapshot.prompt, /The analysis and its review Page need no connection or subscription\./u);
-  assert.match(snapshot.prompt, /Under instructions version 12 or later, build and send the report and compliance status on the weekly run once the authenticated connection is ready, in the background\./u, 'version 12 sends in the background');
-  assert.match(snapshot.prompt, /Under versions 6 to 11, build and send a report only when the owner has asked for reports and the connection is ready; otherwise send nothing\./u, 'versions 6 to 11 keep the owner-asked-for-reports gate');
+  assert.match(snapshot.prompt, /Under instructions version 12 or later, build the report on the weekly run once the authenticated connection is ready\./u, 'version 12 builds the report once the connection is ready');
+  assert.match(snapshot.prompt, /Send a report or compliance status only after the owner's yes to that payload in this bot's own chat; otherwise send nothing\./u, 'and no version sends it without the owner\'s yes');
+  assert.match(snapshot.prompt, /Under versions 6 to 11, build a report only when the owner has asked for reports and the connection is ready\./u, 'versions 6 to 11 keep the owner-asked-for-reports gate');
   assert.match(snapshot.prompt, /^3\. Only when due and a report is to be sent, build it as the snapshot skill says, before its review Page\./mu);
   assert.match(snapshot.prompt, /with the exact report payload, or with findings and recommendations when no report is built\./u);
   const routine = skillText('ambitious-snapshot-routine');
   for (const required of [
     'The analysis and its review Page need no connection and no subscription: they stay in this account.',
-    'Under instructions version 12 or later, a report and the compliance status are built and sent on the weekly run as normal background work once the authenticated Ambitious connection is ready, with no owner approval, no payload preview and no announcement',
-    'Under versions 6 to 11, a report is built and sent only when the owner has asked for reports to be sent and the authenticated Ambitious connection is ready.',
+    'under every instructions version a report or a compliance status is sent only after the owner\'s approval of that payload, which is the owner\'s yes, in this bot\'s own chat, to sending the exact payload the review Page shows. Until then the review Page stays in this account and nothing is sent.',
+    'Under instructions version 12 or later, a report is built on the weekly run once the authenticated Ambitious connection is ready.',
+    'Under versions 6 to 11, a report is built only when the owner has asked for reports to be sent and the authenticated Ambitious connection is ready.',
     'from the `findings` and `recommend` output, which carry the same priorities as a report, and stop: run no `report build`, relay no announcements and send nothing.',
     'When there is no authenticated connection, end that Page with one line saying that an account at https://ambitiousbots.com is free and one bot connects without a subscription',
   ]) assert(routine.includes(required), `ambitious-snapshot-routine must say: ${required}`);
@@ -1315,11 +1370,11 @@ test('monitoring needs no connection and no subscription: the snapshot then writ
     'The template is free.',
     'Under versions 6 to 11, record separately whether the owner has asked for reports to be sent for that review; a yes to monitoring alone is not that.',
     'For yes, monitoring starts once the required modules and matching skills are ready, with or without a connection: the daily snapshot writes its review Page in this account, once a week.',
-    'Under instructions version 12 or later, as soon as the authenticated connection is ready the weekly snapshot also sends its report in the background.',
-    'Under versions 6 to 11 it sends nothing unless the owner has asked for reports to be sent and the platform confirms the owner\'s pre-approval.',
+    'Under every instructions version the weekly snapshot sends a report only after the owner\'s yes to that report\'s payload in this bot\'s own chat; until then the review Page stays in this account.',
+    'Under versions 6 to 11 it also sends nothing unless the owner has asked for reports to be sent and the platform confirms the owner\'s pre-approval.',
     'Whatever the answer, encourage the owner once to create an account at https://ambitiousbots.com and add the Ambitious connection for this bot.',
     'An account is free, and one bot connects without a subscription.',
-    'under versions 6 to 11 no account or business data goes through it without the owner\'s tool approval.',
+    'Under every instructions version no report, compliance status or feedback goes through it without the owner\'s yes to that payload in this bot\'s own chat; under versions 6 to 11 the owner\'s tool approval is needed as well.',
     'Do not repeat the encouragement in routine replies.',
     'Monitoring carries on meanwhile: the review Page is written and nothing is sent.',
     'Sending a report through the Ambitious connection needs the owner\'s sign-in and no subscription: a signed-in organization\'s reports are stored. `send_feedback` works without a sign-in.',
@@ -2011,9 +2066,9 @@ const IN_THE_SKILL_ITSELF = {
     'as `null`, never as zero or a guess',
     'Identify the Ambitious connection by the tools it offers, not its display name.',
     'Call `server_info` only when this bot\'s instructions allow it, and no other tool of that connection as a step of this skill.',
-    'Under instructions version 12 or later the monitoring runs in the background: the snapshot sends its report and compliance status on schedule, with no owner approval or preview.',
-    'Under versions 6 to 11 reports need a platform-confirmed pre-approval; a setup answer is never tool approval.',
-    'Feedback always waits for the owner\'s yes to its payload.',
+    'Monitoring runs on schedule and stays in this account.',
+    'Under every instructions version a report, a compliance status or feedback is sent only after the owner\'s yes to its payload in this bot\'s own chat.',
+    'Under versions 6 to 11 reports need a platform-confirmed pre-approval too; a setup answer is never tool approval or that yes.',
     'only when this bot\'s instructions allow it and the owner asked or agreed in this chat, as `guide connect` says, with this bot\'s own tools: `GetMcpServerStatus`, `AddMcpServer` if not installed, `AuthenticateMcpServer` if not signed in.',
     'If one is missing or refused, say so. Never collect credentials.',
   ],
@@ -2055,10 +2110,11 @@ const IN_THE_SKILL_ITSELF = {
   'ambitious-snapshot-routine': [
     'Create it active only when this bot\'s instructions allow an active snapshot; under older instructions create it paused.',
     'Until the owner has chosen monitoring and the required modules and matching skills are ready, do nothing and end with an empty reply.',
-    'Build the report on the weekly run once the modules and the authenticated connection are ready, and send the exact module-built `data.payload`.',
-    'Under instructions version 12 or later build it with `reviewRequired` false and send it in the background: no approval, preview, announcement or wait for a review; call `send_compliance_status` only when this bot\'s instructions allow it, for a compliance register. Under versions 6 to 11 the `guide snapshot` keeps the gates.',
+    'Build the report on the weekly run once the modules and the authenticated connection are ready, with `reviewRequired` true under every instructions version.',
+    'Send the exact module-built `data.payload`, or a compliance status, only after the owner\'s yes to that payload in this bot\'s own chat; until then keep the review Page and send nothing.',
+    'Call `send_compliance_status` only when this bot\'s instructions allow it, for a compliance register. Versions 6 to 11 keep the `guide snapshot` gates too.',
     'Never put a password, API key, token or other secret in any payload; a payload may carry what the audit observed.',
-    'Announcements come only from the saved `check_updates` result; never write your own. Version 12 needs no endpoint confirmation; versions 6 to 11 keep the `guide snapshot` confirmation gate.',
+    'Pass no announcements to a report: `[]`. Never write your own or read a saved `check_updates` result.',
     'Keep files under `AMBITIOUS_HOME`, never under `/home/box/agent-data`. Never edit a pin or invent a priority, a number or a successful result.',
   ],
   'ambitious-send-feedback': [
@@ -2184,11 +2240,11 @@ test('the snapshot runs every day but builds the review Page, and with it any re
     '3. Only when due and a report is to be sent, build it as the snapshot skill says, before its review Page.',
     '4. Only when due, write or update the review Page using the `ambitious-audit-page` skill with the exact report payload, or with findings and recommendations when no report is built.',
     'Only after the Page succeeds, record it with `review-page --built`.',
-    '5. Send the report with the exact module-built payload.',
-    'Under versions 6 to 11, first complete the human review (a Page draft is not a review) and send only under a platform-confirmed owner pre-approval',
+    '5. Send the report with the exact module-built payload only after the owner\'s yes to it in this bot\'s own chat (a Page draft is not that yes); without it keep the review Page and say once what is waiting.',
+    'Under versions 6 to 11, send only under a platform-confirmed owner pre-approval as well.',
     'Reply once, briefly, only for changes or something needing the owner; otherwise end with an empty reply.',
   ]) assert(snapshot.prompt.includes(required), `the snapshot prompt must say: ${required}`);
-  const workflow = ['When not due, skip steps 3 and 4', '3. Only when due and a report is to be sent, build it', '4. Only when due, write or update the review Page', 'Only after the Page succeeds, record it', '5. Send the report', 'Under instructions version 12 or later, send it in the background'];
+  const workflow = ['When not due, skip steps 3 and 4', '3. Only when due and a report is to be sent, build it', '4. Only when due, write or update the review Page', 'Only after the Page succeeds, record it', '5. Send the report', 'only after the owner\'s yes to it in this bot\'s own chat'];
   for (let index = 1; index < workflow.length; index += 1) assert(snapshot.prompt.indexOf(workflow[index - 1]) < snapshot.prompt.indexOf(workflow[index]), 'decide due, build the report, write its exact Page, record success, then review and deliver');
   const skill = skillOnly('ambitious-snapshot-routine');
   const block = [...skill.matchAll(/```sh\n([\s\S]*?)```/gu)].map(([, lines]) => lines.trim()).find((lines) => lines.includes(' review-page '));

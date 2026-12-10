@@ -67,7 +67,7 @@ Each reason is one plain sentence that names the state and the date as returned,
 
 ## Send the status
 
-Call `send_compliance_status` only when this bot's instructions allow that tool, which the published texts do from `Instructions version: 12`, and only when the register above exists; the snapshot does it on its weekly run. The payload is `schemaVersion` 1, `statusId`, `asOf`, `moduleVersion` and `controls`: one entry for each row of the view with its `ref`, `title`, `status` and at most 5 `reasons` of at most 280 characters. It carries no evidence, no document text and no secret.
+Call `send_compliance_status` only when this bot's instructions allow that tool, which the published texts do from `Instructions version: 12`, and only when the register above exists; the snapshot does it on its weekly run, only after the owner's yes to that status payload in this bot's own chat. The payload is `schemaVersion` 1, `statusId`, `asOf`, `moduleVersion` and `controls`: one entry for each row of the view with its `ref`, `title`, `status` and at most 5 `reasons` of at most 280 characters. It carries no evidence, no document text and no secret.
 `moduleVersion` is this template's version, from the `Template version` line of the stored skill: this guide's rule produced the statuses. Where that tool's own field descriptions still speak of a module on the bot's computer, this section stands; the fields and their shapes are the same. Make `statusId` and `asOf` with this command, at the time the view was read, and never write either by hand:
 
 ```sh

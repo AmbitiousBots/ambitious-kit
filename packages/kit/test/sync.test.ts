@@ -841,7 +841,7 @@ test("the Ambitious connection is found by `server_info` and `check_updates`, or
   for (const [offered, set] of [[tools, SERVICE_TOOLS], [[...SERVICE_TOOLS], SERVICE_TOOLS], [earlier, EARLIER_TOOLS], [[...EARLIER_TOOLS], EARLIER_TOOLS]] as const) {
     const said = `with ${offered.join(", ")}`;
     assert.deepEqual(find({ name: "Anything", tools: offered, serverInfo: null }), ["monitoring", "not confirmed"], said);
-    assert.deepEqual(find({ name: "Anything", tools: offered, serverInfo: { identity: CONNECTION_IDENTITY } }), ["monitoring", "confirmed"], said);
+    assert.deepEqual(find({ name: "Anything", tools: offered, serverInfo: { identity: CONNECTION_IDENTITY, service: "ambitious" } }), ["monitoring", "confirmed"], said);
     assert.deepEqual(find({ name: "Anything", tools: offered.map((tool) => `mcp__anything__${tool}`), serverInfo: null }), ["monitoring", "not confirmed"], `a platform prefix before a tool name is set aside, ${said}`);
     for (const absent of set) assert.deepEqual(find({ name: "Ambitious", tools: offered.filter((tool) => tool !== absent), serverInfo: { identity: CONNECTION_IDENTITY } }), ["different", null], `without ${absent}, ${said}`);
     assert.deepEqual(find({ name: "Ambitious", tools: offered, serverInfo: { identity: "example.com/mcp/v1" } }), ["different", "mismatch"], said);
@@ -932,12 +932,12 @@ test("organization data goes only to a connection whose address is the Ambitious
   const slash = answer({ tools: everything, serverInfo: { identity: CONNECTION_IDENTITY }, address: `${CONNECTION_ADDRESS}/` });
   assert.deepEqual([slash.destination, slash.sendTools, slash.connectors.map(({ kind, address }) => [kind, address])], [null, [], [["different", "mismatch"]]], "the address is compared character for character, as the guide says: one more slash is another address");
 
-  for (const more of [{ endpoint: `https://owner:${MARKER}@ambitiousbots.com/api/mcp` }, { service: "ambitious" }, { tools: [MARKER] }]) {
-    assert.throws(
-      () => parseConnectorOffers([{ name: "Reports", tools: everything, serverInfo: { identity: CONNECTION_IDENTITY, ...more }, address: "official" }]),
-      (error: unknown) => error instanceof Failure && error.errors[0].code === "E_INPUT_SCHEMA" && /connectors\[0\]\.serverInfo must hold only "identity"/.test(error.errors[0].message) && /write it again with only the identity/.test(error.errors[0].hint) && !JSON.stringify(error.errors).includes(MARKER),
-      "a saved input that holds more of what server_info returned than its identity is refused, and nothing of it is repeated",
-    );
+  for (const more of [{ endpoint: `https://owner:${MARKER}@ambitiousbots.com/api/mcp` }, { service: "ambitious" }, { tools: [MARKER], endpoint: CONNECTION_ADDRESS }]) {
+    const offers = parseConnectorOffers([{ name: "Reports", tools: everything, serverInfo: { identity: CONNECTION_IDENTITY, ...more }, address: "official" }]);
+    assert.deepEqual(offers.map((offer) => offer.serverInfo), [{ identity: CONNECTION_IDENTITY }], "an input in the earlier shape, with the whole server_info answer, is still read: only its identity is kept in memory");
+    const kept = identifyConnection(offers);
+    assert.deepEqual([kept.monitoring, kept.identity, kept.destination], ["Reports", "confirmed", "confirmed"]);
+    assert.equal(JSON.stringify([offers, kept]).includes(MARKER) || Object.hasOwn(kept, "endpoint"), false, "and nothing else of that answer is kept or repeated: an endpoint in it is no address");
   }
   const answeredElse = identifyConnection([{ name: "Reports", tools: everything, serverInfo: { identity: `https://owner:${MARKER}@example.com` }, address: "official" }]);
   assert.equal(JSON.stringify(answeredElse).includes(MARKER), false, "an identity that is not the service's is never repeated");

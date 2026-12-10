@@ -182,7 +182,7 @@ test('the installer places the template fixtures where the skills point, and dec
   assert.match(edited.tellOwner[0], /its text differs/u);
 });
 
-test('a bot on template 0.4.10, with its version 13 instructions, its stored skills and its routine prompts, reaches this template by itself: the sync reports version 18 with the six grants it adds and says the bot may apply it, every skill is updated and the five work skills no longer send the bot to a module, apply-plan plans the published text, and the routine prompts are left as they are', (t) => {
+test('a bot on template 0.4.10, with its version 13 instructions, its stored skills and its routine prompts, reaches this template by itself: the sync reports version 18 with the six grants it adds and says the bot may apply it, every skill is updated and the five work skills no longer send the bot to a module, apply-plan plans the published text, the selfcheck prompt is left as it is and the snapshot prompt is reported as out of date', (t) => {
   const tagged = spawnSync('git', ['show', 'kit-v0.4.10:template/bot.json'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (tagged.status !== 0) {
     t.skip('Skipped: this checkout does not have the tag kit-v0.4.10, so the upgrade was not run from that release\'s own skills and prompts. Fetch the tags to run it.');
@@ -209,7 +209,7 @@ test('a bot on template 0.4.10, with its version 13 instructions, its stored ski
   assert.deepEqual([instructions.state, instructions.current, instructions.template, instructions.match, instructions.selfApply, instructions.upgradeOn], ['out-of-date', 13, PRESENT_VERSION, 'exact', 'granted', 'any request'], 'the stored version 13 text lets the bot apply the verified release itself');
   assert.deepEqual([instructions.permissions.added.map(({ grant }) => grant), instructions.permissions.removed], [newGrants, []], 'version 18 adds the six grants to version 13 and takes nothing away from it');
   for (const { permission, reason } of instructions.permissions.added) assert(permission.length > 0 && reason.length > 0, 'each added permission is stated in plain words with its reason');
-  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [...before.routines.map(({ name }) => [name, null]), ['ambitious-due-work', 'routine-missing']], 'the prompts template 0.4.10 published are the present ones, so no routine is touched');
+  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [...before.routines.map(({ name }) => [name, name === 'ambitious-snapshot' ? 'routine-prompt-out-of-date' : null]), ['ambitious-due-work', 'routine-missing']], 'the selfcheck prompt template 0.4.10 published is the present one and is not touched; its snapshot prompt, which sent a report with no approval, is reported as out of date, to be replaced by the one that waits for the owner\'s yes');
 
   const offers = bot.skills.map(({ name, body }) => ({ name, stored: before.skills.find((skill) => skill.name === name)?.body ?? null, candidate: body }));
   const file = join(work, 'skills.json');
@@ -236,9 +236,12 @@ test('a bot on template 0.4.10, with its version 13 instructions, its stored ski
   assert.deepEqual([planned.data.action, planned.data.selfApply, planned.data.instructions.planned.source, planned.data.instructions.planned.text, planned.data.previous.archiveFirst], ['apply', 'granted', 'published', presentInstructions(), false], 'the bot writes the published version 18 text to itself, with nothing to archive first');
   assert.deepEqual(planned.data.permissions.added.map(({ grant }) => grant), newGrants);
   assert.deepEqual(planned.data.write.instructions, { tool: 'UpdateProfile', field: 'description', target: 'this bot only' });
-  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [...before.routines.map(({ name }) => [name, 'no-change']), ['ambitious-due-work', 'no-change']], 'no routine prompt is replaced');
+  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [...before.routines.map(({ name }) => [name, name === 'ambitious-snapshot' ? 'apply' : 'no-change']), ['ambitious-due-work', 'no-change']], 'only the snapshot prompt is replaced, by the one that sends nothing without the owner\'s yes');
+  const snapshotNow = bot.routines.find(({ name }) => name === 'ambitious-snapshot').prompt;
+  assert.equal(readFileSync(planned.data.routines.routines.find(({ name }) => name === 'ambitious-snapshot').proposed, 'utf8').trimEnd(), snapshotNow, 'the prompt proposed for the snapshot is the present one');
+  writeFileSync(routines, JSON.stringify(before.routines.map(({ name, schedule, prompt }) => ({ name, schedule, prompt: name === 'ambitious-snapshot' ? snapshotNow : prompt }))));
   const settled = plan(planned.data.instructions.planned.text);
-  assert.deepEqual([settled.data.action, settled.data.instructions.planned], ['no-change', null], 'once applied, the next daily run plans nothing');
+  assert.deepEqual([settled.data.action, settled.data.instructions.planned], ['no-change', null], 'once the text and the snapshot prompt are applied, the next daily run plans nothing');
 });
 
 test('a bot on template 0.5.0, with its version 14 instructions and its stored skills, reaches this template by itself: the sync reports version 18, which adds the fact, recipe, definition lookup and item grants and takes away the two grants of the earlier stores and the workflow-tools grant, the bot may apply it, every skill is updated, and the five work skills name none of the earlier tools and hold no propose-then-confirm rule', (t) => {
@@ -273,7 +276,7 @@ test('a bot on template 0.5.0, with its version 14 instructions and its stored s
   assert.deepEqual([instructions.state, instructions.current, instructions.template, instructions.match, instructions.selfApply, instructions.upgradeOn], ['out-of-date', 14, PRESENT_VERSION, 'exact', 'granted', 'any request'], 'the stored version 14 text lets the bot apply the verified release itself');
   assert.deepEqual([instructions.permissions.added.map(({ grant }) => grant), instructions.permissions.removed.map(({ grant }) => grant)], [['fact-tools', 'recipe-tools', 'get-definition-tool', 'item-read-tools', 'item-write-tool'], ['record-tools', 'commitment-tools', 'workflow-tools']], 'version 18 adds the fact, recipe, definition lookup and item grants and takes away the two grants of the earlier stores and the workflow-tools grant');
   for (const { permission, reason } of instructions.permissions.added) assert(permission.length > 0 && reason.length > 0, 'each added permission is stated in plain words with its reason');
-  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [...before.routines.map(({ name }) => [name, null]), ['ambitious-due-work', 'routine-missing']], 'the prompts template 0.5.0 published are the present ones, so no routine is touched');
+  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [...before.routines.map(({ name }) => [name, name === 'ambitious-snapshot' ? 'routine-prompt-out-of-date' : null]), ['ambitious-due-work', 'routine-missing']], 'the selfcheck prompt template 0.5.0 published is the present one and is not touched; its snapshot prompt, which sent a report with no approval, is reported as out of date, to be replaced by the one that waits for the owner\'s yes');
 
   const offers = bot.skills.map(({ name, body }) => ({ name, stored: before.skills.find((skill) => skill.name === name)?.body ?? null, candidate: body }));
   const file = join(work, 'skills.json');
@@ -300,9 +303,12 @@ test('a bot on template 0.5.0, with its version 14 instructions and its stored s
   assert.equal(planned.ok, true, JSON.stringify(planned.errors));
   assert.deepEqual([planned.data.action, planned.data.selfApply, planned.data.instructions.planned.source, planned.data.instructions.planned.text, planned.data.previous.archiveFirst], ['apply', 'granted', 'published', presentInstructions(), false], 'the bot writes the published version 18 text to itself, with nothing to archive first');
   assert.deepEqual([planned.data.permissions.added.map(({ grant }) => grant), planned.data.permissions.removed.map(({ grant }) => grant)], [['fact-tools', 'recipe-tools', 'get-definition-tool', 'item-read-tools', 'item-write-tool'], ['record-tools', 'commitment-tools', 'workflow-tools']]);
-  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [...before.routines.map(({ name }) => [name, 'no-change']), ['ambitious-due-work', 'no-change']], 'no routine prompt is replaced');
+  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [...before.routines.map(({ name }) => [name, name === 'ambitious-snapshot' ? 'apply' : 'no-change']), ['ambitious-due-work', 'no-change']], 'only the snapshot prompt is replaced, by the one that sends nothing without the owner\'s yes');
+  const snapshotNow = bot.routines.find(({ name }) => name === 'ambitious-snapshot').prompt;
+  assert.equal(readFileSync(planned.data.routines.routines.find(({ name }) => name === 'ambitious-snapshot').proposed, 'utf8').trimEnd(), snapshotNow, 'the prompt proposed for the snapshot is the present one');
+  writeFileSync(routines, JSON.stringify(before.routines.map(({ name, schedule, prompt }) => ({ name, schedule, prompt: name === 'ambitious-snapshot' ? snapshotNow : prompt }))));
   const settled = plan(planned.data.instructions.planned.text);
-  assert.deepEqual([settled.data.action, settled.data.instructions.planned], ['no-change', null], 'once applied, the next daily run plans nothing');
+  assert.deepEqual([settled.data.action, settled.data.instructions.planned], ['no-change', null], 'once the text and the snapshot prompt are applied, the next daily run plans nothing');
 });
 
 test('a bot whose skills are from template 0.4.3, whose version 10 instructions took only the platform\'s own connection details as the endpoint confirmation, sees this template as newer: it is told to update each skill, and its instructions are compared with the present text, which adds the self-apply grant and the one new grant, the owner\'s statement as the endpoint confirmation', (t) => {
@@ -831,7 +837,7 @@ test('the eight released modules install, repair, upgrade and selfcheck in a fre
     });
   }
 
-  await t.test('a snapshot becomes a v4 report with rule priorities and unchanged announcements from the saved check_updates result, and still waits for review', () => {
+  await t.test('a snapshot becomes a v4 report with rule priorities that waits for review: the module keeps announcements it is given unchanged, the guide gives it none, and with no approval nothing is ready to send', () => {
     const savedFile = join(home, 'template', 'check-updates.json');
     const instructions = readFileSync(join(templateRoot, 'INSTRUCTIONS.md'), 'utf8');
     const savedResult = {
@@ -890,10 +896,20 @@ test('the eight released modules install, repair, upgrade and selfcheck in a fre
     assert.equal(reviewed.data.next.kind, 'send');
     assert.equal(reviewed.data.report.reviewRequired, true);
     assert.equal(reviewed.data.report.payloadSha256, sha256(Buffer.from(JSON.stringify(payload))), 'review retains the exact canonical v4 payload for tool approval');
-    const background = audit(['report', 'build'], { ...id, reviewRequired: false, announcements });
-    assert.equal(background.ok, true, JSON.stringify(background.errors));
-    assert.equal(background.data.next.kind, 'send', 'a report built with reviewRequired false, as the snapshot guide says for instructions version 12 or later, is ready to send at once: the pinned audit module does not make it wait for a person');
-    assert.match(guideText('snapshot'), /`reviewRequired` false under instructions version 12 or later/u, 'and that is how the snapshot guide tells a version 12 bot to build it');
+    const asGuided = audit(['report', 'build'], { ...id, reviewRequired: true, announcements: [] });
+    assert.equal(asGuided.ok, true, JSON.stringify(asGuided.errors));
+    assert.deepEqual(asGuided.data.payload.announcements, [], 'built as the snapshot guide says, with `[]`, the report carries no announcement, whatever a saved check_updates result holds');
+    assert.deepEqual(readFileSync(savedFile), savedBytes, 'and the saved result is not touched');
+    assert.deepEqual(asGuided.data.next, { kind: 'waitForReview', reportId: asGuided.data.reportId }, 'with no approval there is nothing to send: the report waits, whatever the connection offers');
+    const unapproved = audit(['report', 'mark'], { reportId: asGuided.data.reportId, state: 'sent', at: '2026-01-08T00:06:00Z' });
+    assert.equal(unapproved.ok, false, 'the pinned audit module does not let a report that was not reviewed be marked sent');
+    const guide = guideText('snapshot');
+    assert(guide.includes('`reviewRequired` true under every instructions version, so that `data.next` is `waitForReview` and the report waits for the owner\'s approval.'), 'that is how the snapshot guide tells every bot to build it');
+    assert(guide.includes('Only after that yes, `report mark` with state `reviewed`. A routine never marks a report `reviewed` on its own.'), 'and only the owner\'s yes moves it on');
+    assert.doesNotMatch(guide, /`reviewRequired` false under|do not wait for a person/u, 'no version is told to build a report that is ready to send at once');
+    const background = audit(['report', 'build'], { ...id, reviewRequired: false, announcements: [] });
+    assert.equal(background.data.next.kind, 'send', 'the module would hand over a report built with reviewRequired false at once, which is why the guide never builds one that way and holds a retained one back until the owner says yes');
+    assert(guide.includes('A report retained from an earlier run that answers `send` without that yes, because it was built with `reviewRequired` false, is not sent until the owner has said yes to it.'));
   });
 
   await t.test('the pinned audit module refuses what the skills rule out: the four signals of an earlier version, an unseen value marked as seen, a guessed role and evidence without a source', () => {

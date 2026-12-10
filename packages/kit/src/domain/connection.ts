@@ -35,7 +35,7 @@ export type ConnectionAnswer = {
 };
 
 const HINT =
-  'Give a list of { "name", "tools", "serverInfo", "address" }, one entry for each connector: its name, the names of its tools as the tool catalog of the platform lists them for that connector (null when its tools were not read), "serverInfo": { "identity": "..." } holding only the identity its server_info tool returned (null when that tool was not called), and "address": "official" when the platform\'s own connection details show exactly https://ambitiousbots.com/api/mcp for it, "other" when they show any other address, and null or left out when none is known. Compare the address and give only that answer: never write the address itself, which may hold a password or a token. For the same reason write nothing else server_info returned: if this file holds more, write it again with only the identity.';
+  'Give a list of { "name", "tools", "serverInfo", "address" }, one entry for each connector: its name, the names of its tools as the tool catalog of the platform lists them for that connector (null when its tools were not read), "serverInfo": { "identity": "..." } holding only the identity its server_info tool returned (null when that tool was not called), and "address": "official" when the platform\'s own connection details show exactly https://ambitiousbots.com/api/mcp for it, "other" when they show any other address, and null or left out when none is known. Compare the address and give only that answer: never write the address itself, which may hold a password or a token. For the same reason write nothing else server_info returned: only its identity is read, and whatever else an input holds is dropped and never repeated.';
 
 const SEPARATORS = ["__", ".", ":", "/"] as const;
 
@@ -152,7 +152,6 @@ export const parseConnectorOffers = (value: unknown): readonly ConnectorOffer[] 
     if (typeof name !== "string" || name === "") return wrong("name", "must be the connector's name");
     if (tools !== null && !(Array.isArray(tools) && tools.every((tool: unknown) => typeof tool === "string"))) return wrong("tools", "must be a list of tool names, or null when the connector's tools were not read");
     if (serverInfo !== null && !isRecord(serverInfo)) return wrong("serverInfo", 'must be { "identity": "..." } with the identity the server_info tool returned, or null when it was not called');
-    if (serverInfo !== null && Object.keys(serverInfo).some((key) => key !== "identity")) return wrong("serverInfo", 'must hold only "identity": nothing else the server_info tool returned is kept, because it can hold an address with a password or a token');
     if (address !== null && (typeof address !== "string" || address === "")) return wrong("address", 'must be "official", "other", or null when no address is known');
     const names: readonly string[] | null = tools;
     return { name, tools: names, serverInfo: serverInfo === null ? null : { identity: typeof serverInfo.identity === "string" ? serverInfo.identity : null }, address: comparedAddress(address) };

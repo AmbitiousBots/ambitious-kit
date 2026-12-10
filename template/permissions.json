@@ -150,8 +150,7 @@
       "optional": [
         "active-snapshot",
         "background-tools",
-        "compliance-status-tool",
-        "check-updates-tool"
+        "compliance-status-tool"
       ],
       "rulesOut": []
     },
