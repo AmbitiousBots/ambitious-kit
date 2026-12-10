@@ -67,7 +67,7 @@ test("nothing still tells the bot that it may not connect, or that the owner add
     for (const { name, body } of bot.skills) assert.doesNotMatch(body, ban, `bot.json skill ${name}`);
   }
   const none = identifyConnection(parseConnectorOffers([{ name: "Notes", tools: ["search"], serverInfo: null }]));
-  assert.equal(none.connection, null);
+  assert.equal(none.monitoring, null);
   for (const ban of OLD_BANS) assert.doesNotMatch(none.tellOwner.join(" "), ban, "the installer's connection answer, which the bot relays word for word");
   assert.match(none.tellOwner[0], /The `connect` guide says how the Ambitious connection is added and signed in to\.$/u);
   mustSay(instructions, ["Do not publish this template, connect any other service, or change account or team settings during setup."], "INSTRUCTIONS.md");

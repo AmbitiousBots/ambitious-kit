@@ -1,18 +1,11 @@
 {
-  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector with the three Ambitious tools is the Ambitious connection, and its identity is not confirmed.",
+  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector with server_info and check_updates is recognized without requiring send_report, and its identity is not confirmed.",
   "connectors": [
     {
       "name": "Company server",
       "tools": [
-        "add_document",
-        "check_updates",
-        "factory_environment",
-        "factory_match",
-        "factory_plan",
-        "factory_version",
-        "get_document",
-        "send_feedback",
-        "server_info"
+        "server_info",
+        "check_updates"
       ],
       "serverInfo": null
     },
@@ -26,14 +19,14 @@
     }
   ],
   "expected": {
-    "connection": "Company server",
+    "monitoring": "Company server",
     "identity": "not confirmed",
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Company server",
-        "kind": "ambitious",
+        "kind": "monitoring",
         "identity": "not confirmed"
       },
       {

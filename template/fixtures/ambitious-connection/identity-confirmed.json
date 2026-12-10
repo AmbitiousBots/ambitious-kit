@@ -1,5 +1,5 @@
 {
-  "about": "The connector has the three Ambitious tools and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed. The name of the connector plays no part.",
+  "about": "The connector offers the Ambitious service tools and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed. The name of the connector plays no part.",
   "connectors": [
     {
       "name": "Workspace tools",
@@ -12,6 +12,7 @@
         "factory_version",
         "get_document",
         "send_feedback",
+        "send_report",
         "server_info"
       ],
       "serverInfo": {
@@ -27,6 +28,7 @@
           "factory_version",
           "get_document",
           "send_feedback",
+          "send_report",
           "server_info"
         ],
         "version": "1.1.0"
@@ -34,14 +36,14 @@
     }
   ],
   "expected": {
-    "connection": "Workspace tools",
+    "monitoring": "Workspace tools",
     "identity": "confirmed",
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Workspace tools",
-        "kind": "ambitious",
+        "kind": "monitoring",
         "identity": "confirmed"
       }
     ]

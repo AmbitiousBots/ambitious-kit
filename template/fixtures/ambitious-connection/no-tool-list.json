@@ -8,7 +8,7 @@
     }
   ],
   "expected": {
-    "connection": null,
+    "monitoring": null,
     "identity": null,
     "toolsRead": 0,
     "toolsNotRead": [

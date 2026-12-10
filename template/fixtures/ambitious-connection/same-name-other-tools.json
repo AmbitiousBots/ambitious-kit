@@ -1,5 +1,5 @@
 {
-  "about": "A connector is named Ambitious but offers none of the three Ambitious tools. It is a different connector and is left alone, and the bot has no Ambitious connection.",
+  "about": "A connector is named Ambitious but offers none of the Ambitious service tools. It is a different connector and is left alone, and the bot has no Ambitious connection.",
   "connectors": [
     {
       "name": "Ambitious",
@@ -11,7 +11,7 @@
     }
   ],
   "expected": {
-    "connection": null,
+    "monitoring": null,
     "identity": null,
     "toolsRead": 1,
     "toolsNotRead": [],
