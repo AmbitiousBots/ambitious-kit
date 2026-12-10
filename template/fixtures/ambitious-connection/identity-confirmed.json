@@ -13,19 +13,7 @@
         "server_info"
       ],
       "serverInfo": {
-        "endpoint": "https://ambitiousbots.com/api/mcp",
-        "identity": "ambitiousbots.com/mcp/v1",
-        "service": "ambitious",
-        "tools": [
-          "check_updates",
-          "factory_environment",
-          "factory_match",
-          "factory_plan",
-          "factory_version",
-          "send_feedback",
-          "server_info"
-        ],
-        "version": "1.1.0"
+        "identity": "ambitiousbots.com/mcp/v1"
       },
       "address": "official"
     }

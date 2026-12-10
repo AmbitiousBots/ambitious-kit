@@ -1,6 +1,6 @@
 ---
 name: ambitious-send-feedback
-description: For the Ambitious Bot only. Build a send_feedback document with ambitious-audit and send it to Ambitious in the background. Use when the customer or the Ambitious Bot has feedback for the Ambitious service.
+description: For the Ambitious Bot only. Build a send_feedback document with ambitious-audit and send it to Ambitious after the owner approves it. Use when the customer or the Ambitious Bot has feedback for the Ambitious service.
 ---
 
 Template version: 0.7.0
@@ -17,6 +17,6 @@ ambitious-audit feedback build --in feedback.json
 
 `feedback.json` is `{ "text": "...", "from": "customer" }` or `"from": "bot"`, with `reportId` for a note about one report. `text` is at most 4000 characters.
 
-Send its `data.payload` with `send_feedback`. Under instructions version 12 or later, send it in the background, with no owner approval or preview. Under versions 6 to 11, review the payload with the owner and send only after per-call tool approval; without it, send nothing and say what is waiting.
+Show the owner the exact `data.payload` in this bot's own chat. Send it with `send_feedback` only after the owner's yes to that payload, under every instructions version; without it, send nothing and say what is waiting. Versions 6 to 11 need per-call tool approval too.
 
 Never put a password, API key, token or other secret in the payload. Put no organisation id in it.

@@ -10,8 +10,7 @@
         "server_info"
       ],
       "serverInfo": {
-        "identity": "ambitiousbots.com/mcp/v1",
-        "service": "ambitious"
+        "identity": "ambitiousbots.com/mcp/v1"
       },
       "address": "other"
     }
