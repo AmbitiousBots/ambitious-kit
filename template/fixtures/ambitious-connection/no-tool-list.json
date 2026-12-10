@@ -4,12 +4,15 @@
     {
       "name": "Ambitious",
       "tools": null,
-      "serverInfo": null
+      "serverInfo": null,
+      "address": null
     }
   ],
   "expected": {
     "monitoring": null,
     "identity": null,
+    "destination": null,
+    "sendTools": [],
     "toolsRead": 0,
     "toolsNotRead": [
       "Ambitious"
@@ -18,7 +21,8 @@
       {
         "name": "Ambitious",
         "kind": "unidentified",
-        "identity": null
+        "identity": null,
+        "address": null
       }
     ]
   }

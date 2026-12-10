@@ -1,5 +1,5 @@
 {
-  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector offers the earlier three tools, `server_info`, `send_report` and `send_feedback`, and no `check_updates`. It is still taken to be the Ambitious connection, and its identity is not confirmed.",
+  "about": "The platform shows tool names and the connector's address, and the bot's instructions do not allow calling server_info. The connector offers the earlier three tools, `server_info`, `send_report` and `send_feedback`, and no `check_updates`. It is still taken to be the Ambitious connection. Its identity is not confirmed, and its destination is, because the address the platform shows is the service's: the send tools it offers may be called.",
   "connectors": [
     {
       "name": "Office tools",
@@ -13,7 +13,8 @@
         "send_report",
         "server_info"
       ],
-      "serverInfo": null
+      "serverInfo": null,
+      "address": "https://ambitiousbots.com/api/mcp"
     },
     {
       "name": "Documents",
@@ -21,24 +22,33 @@
         "search_documents",
         "read_document"
       ],
-      "serverInfo": null
+      "serverInfo": null,
+      "address": null
     }
   ],
   "expected": {
     "monitoring": "Office tools",
     "identity": "not confirmed",
+    "destination": "confirmed",
+    "sendTools": [
+      "send_report",
+      "send_compliance_status",
+      "send_feedback"
+    ],
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Office tools",
         "kind": "monitoring",
-        "identity": "not confirmed"
+        "identity": "not confirmed",
+        "address": "confirmed"
       },
       {
         "name": "Documents",
         "kind": "different",
-        "identity": null
+        "identity": null,
+        "address": null
       }
     ]
   }

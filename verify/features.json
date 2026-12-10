@@ -91,8 +91,8 @@
   },
   {
     "id": "connection",
-    "userVisible": "A bot finds its connection to the Ambitious service by the tools the connector offers, `server_info` and `check_updates` or the three tools that identified it before, and, where its instructions allow, by the identity the service answers with. A connector that only has the right name is left alone, and the bot says how many connectors had their tools read and which did not.",
-    "check": "node --test --test-name-pattern='the Ambitious connection is found by' packages/kit/test/sync.test.ts"
+    "userVisible": "A bot finds its connection to the Ambitious service by the tools the connector offers, `server_info` and `check_updates` or the three tools that identified it before, and, where its instructions allow, by the identity the service answers with. Account or business data goes through it only when the platform's own details, or a record that binds its server id, show its address is exactly https://ambitiousbots.com/api/mcp, and a send tool is called only when the connection offers it. A connector that only has the right name is left alone, and the bot says how many connectors had their tools read and which did not.",
+    "check": "node --test --test-name-pattern='the Ambitious connection is found by|organization data goes only to|earlier releases exported' packages/kit/test/sync.test.ts && node --test --test-name-pattern='connection fixture|connection fixtures cover|Ambitious connection is found by|organization data goes through' template/test/check.test.mjs"
   },
   {
     "id": "connect-first-run",

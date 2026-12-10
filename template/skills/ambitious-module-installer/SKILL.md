@@ -69,7 +69,7 @@ Then check the pin and link it:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}/bin" &&
-echo "a4fb0b12ce15adcc2eaab5bd82f5cb900f75548c765c5fb5529938ebf51a5883  ambitious-modules-0.7.0.mjs" | sha256sum -c - &&
+echo "0841070c3c2d2611f93dac6265a111fc32130e795ea18689787cf6532c3f3f61  ambitious-modules-0.7.0.mjs" | sha256sum -c - &&
 chmod 755 ambitious-modules-0.7.0.mjs && ln -sfn ambitious-modules-0.7.0.mjs ambitious-modules ||
 { rm -f ambitious-modules-0.7.0.mjs; false; }
 ```

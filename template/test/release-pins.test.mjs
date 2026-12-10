@@ -92,7 +92,7 @@ test(`the README and the package guides name the ${KIT_VERSION} release files an
   }
   assert.ok(readme.includes(`\`kit-v${KIT_VERSION}\``));
   const notes = readme.split(`\n### ${KIT_VERSION}\n`)[1]?.split("\n### ")[0] ?? "";
-  for (const required of ["`server_info` and `check_updates`", "`server_info`, `send_report` and `send_feedback`", "is still found", "`data.monitoring`", "must answer exactly `ambitiousbots.com/mcp/v1`", "no longer offer a paid review", "The instructions stay version 18", "The routine prompts and the module pins stay the same."]) assert.ok(notes.includes(required), required);
+  for (const required of ["`server_info` and `check_updates`", "`server_info`, `send_report` and `send_feedback`", "is still found", "`data.monitoring`", "`MONITORING_IDENTITY` and `MONITORING_TOOLS`", "`data.destination` and `data.sendTools`", "only when its address is exactly `https://ambitiousbots.com/api/mcp`", "must answer exactly `ambitiousbots.com/mcp/v1`", "no longer offer a paid review", "The instructions stay version 18", "The routine prompts and the module pins stay the same."]) assert.ok(notes.includes(required), required);
   const lastNotes = readme.split(`\n### ${PREVIOUS_KIT_VERSION}\n`)[1]?.split("\n### ")[0] ?? "";
   for (const required of ["Instructions version 18 adds", ...NEW_GRANTS.map((grant) => `\`${grant}\``), "template/instructions/17.md", "Bots on versions 13 to 17", "7:30 AM", "empty reply", "missing digest"]) assert.ok(lastNotes.includes(required), `the ${PREVIOUS_KIT_VERSION} release notes say: ${required}`);
   const previousNotes = readme.split("\n### 0.6.2\n")[1].split("\n### ")[0];
