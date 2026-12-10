@@ -71,6 +71,9 @@ const scratch = (t, name) => {
   return directory;
 };
 
+const statesOf = (envelope) => Object.fromEntries(envelope.data.modules.map(({ module, state }) => [module, state]));
+const all = (state, except = {}) => ({ ...Object.fromEntries(names.map((module) => [module, state])), ...except });
+
 test('a newer template release with a tampered installer and a matching SHA256SUMS beside it is reported, never fetched or run, and the selfcheck routine has problems to post only when a module has one', (t) => {
   buildInstaller();
   const work = scratch(t, 'newer');
@@ -460,8 +463,6 @@ test('a bot whose skills are from template 0.3.1 is told to update each one and 
   assert.deepEqual(Object.fromEntries(decided.data.skills.map(({ name, action }) => [name, action])), Object.fromEntries(bot.skills.map(({ name }) => [name, absent.includes(name) ? 'create' : 'update'])));
 });
 
-const statesOf = (envelope) => Object.fromEntries(envelope.data.modules.map(({ module, state }) => [module, state]));
-const all = (state, except = {}) => ({ ...Object.fromEntries(names.map((module) => [module, state])), ...except });
 
 const assertHealthy = (envelope) => {
   assert.equal(envelope.ok, true);
