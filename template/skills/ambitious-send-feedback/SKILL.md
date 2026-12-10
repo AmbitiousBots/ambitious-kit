@@ -7,14 +7,16 @@ Template version: 0.7.0
 
 # Send feedback
 
-Ask the customer what they want to say, or take a note the bot itself needs to send. Run:
+First run `ambitious-modules connection` as `ambitious-getting-started` does, on this turn. Unless its `data.sendTools` lists `send_feedback`, build nothing and say why.
+
+With the note, run:
 
 ```text
 ambitious-audit feedback build --in feedback.json
 ```
 
-`feedback.json` is `{ "text": "...", "from": "customer" }` or `"from": "bot"`. Add `reportId` when the note is about one report. `text` is at most 4000 characters.
+`feedback.json` is `{ "text": "...", "from": "customer" }` or `"from": "bot"`, with `reportId` for a note about one report. `text` is at most 4000 characters.
 
-The command prints `data.payload`. Send that object with the service's `send_feedback` tool. Under instructions version 12 or later, send it in the background, with no owner approval or preview. Under versions 6 to 11, review the payload with the owner and send only after per-call tool approval; without it, send nothing and say what is waiting.
+Send its `data.payload` with `send_feedback`. Under instructions version 12 or later, send it in the background, with no owner approval or preview. Under versions 6 to 11, review the payload with the owner and send only after per-call tool approval; without it, send nothing and say what is waiting.
 
-Never put a password, API key, token or other secret in the payload. Do not put an organisation id in it; the service takes that from the caller.
+Never put a password, API key, token or other secret in the payload. Put no organisation id in it.

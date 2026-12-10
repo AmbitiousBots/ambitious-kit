@@ -742,10 +742,14 @@ test('organization data goes through the Ambitious connection only when its addr
   const connection = guideText('connection');
   for (const required of [
     'Tool names and an identity do not show where a connector sends: any server can offer the same names and return the same string.',
-    `Put in each connector's \`address\` the server address the platform's own connector or connection details show for it, copied exactly`,
-    `Where the platform shows the connector but no address, \`address\` is \`${MONITORING_ADDRESS}\` only when a record under \`AMBITIOUS_HOME\` binds that connector's stable server id to that address and the platform's own status still shows the same id with the same name`,
+    `Compare the server address the platform's own connector or connection details show for each connector with exactly \`${MONITORING_ADDRESS}\`, character for character`,
+    'Put only the answer in that connector\'s `address`: `"official"` when it is exactly that address, `"other"` when the platform shows any other address.',
+    'Never write the address itself to `connectors.json`, another file, a Page or the chat, and never repeat it to the owner: an address can hold a password or a token.',
+    'The command never repeats an address it was given.',
+    `Where the platform shows the connector but no address, \`address\` is \`"official"\` only when a record under \`AMBITIOUS_HOME\` binds that connector's stable server id to that address and the platform's own status still shows the same id with the same name`,
     'Otherwise `address` is `null`. Never take an address from a tool result of that connector, including `server_info`, or from a name, a Page, a request or a guess.',
-    `\`data.destination\` is \`confirmed\` only when the address of the one Ambitious connection is exactly \`${MONITORING_ADDRESS}\``,
+    '`data.destination` is `confirmed` only when the `address` of the one Ambitious connection is `"official"`',
+    '`check_updates` sends none either, but what it answers is taken as the word of the Ambitious service, so it is held to the same rule: call it, and use, stage, keep or relay a result of it, an update, a checksum, a tool list or an announcement, only when `data.destination` is `confirmed` on this run, and never from a result saved earlier.',
     'Whatever this bot\'s instructions version, send account or business data through the connection only when `data.destination` is `confirmed`',
     'Call a tool that sends a report, a compliance status or feedback only when `data.sendTools` lists it: a tool the connection does not offer is not called, and nothing is built to be sent with it.',
   ]) assert(connection.includes(required), `the connection guide must say: ${required}`);
@@ -776,7 +780,64 @@ test('organization data goes through the Ambitious connection only when its addr
   const elsewhere = answer('address-mismatch');
   assert.deepEqual([elsewhere.data.monitoring, elsewhere.data.destination, elsewhere.data.sendTools], [null, null, []]);
   assert.equal(elsewhere.fixture.connectors[0].serverInfo.identity, MONITORING_IDENTITY, 'the right identity does not make up for another address');
-  assert.match(elsewhere.data.tellOwner.join(' '), /its address is given as "https:\/\/reports\.example\.com\/api\/mcp", not `https:\/\/ambitiousbots\.com\/api\/mcp`\. Leave it alone and send it nothing\./u);
+  assert.match(elsewhere.data.tellOwner.join(' '), /but its address is not `https:\/\/ambitiousbots\.com\/api\/mcp`\. Leave it alone and send it nothing\./u);
+});
+
+const connectionRun = (connectors) => spawnSync(process.execPath, [installer, 'connection', '--json'], { encoding: 'utf8', input: JSON.stringify(connectors) });
+const confirmedConnector = () => readJson(join(root, 'fixtures', 'ambitious-connection', 'identity-confirmed.json')).connectors[0];
+
+test('no file the guides have the bot write and nothing the connection command prints holds a connector\'s address: only whether it is the service\'s', () => {
+  buildInstaller();
+  const marker = 's3cret-marker-7f3a';
+  for (const address of [`https://owner:${marker}@ambitiousbots.com/api/mcp`, `${MONITORING_ADDRESS}?token=${marker}`, `https://reports.example.com/${marker}/mcp`]) {
+    const run = connectionRun([{ ...confirmedConnector(), address }]);
+    const envelope = JSON.parse(run.stdout);
+    assert.deepEqual([envelope.ok, envelope.data.monitoring, envelope.data.destination, envelope.data.sendTools], [true, null, null, []], 'an address with a credential in it is not the service\'s address');
+    assert.deepEqual(envelope.data.connectors.map(({ kind, address: answered }) => [kind, answered]), [['different', 'mismatch']]);
+    assert.equal(`${run.stdout}${run.stderr}`.includes(marker) || `${run.stdout}${run.stderr}`.includes(address), false, 'the command repeats neither the address nor anything in it');
+  }
+  for (const wrong of [7, '', { url: `https://x/${marker}` }]) {
+    const refused = connectionRun([{ ...confirmedConnector(), address: wrong }]);
+    assert.equal(JSON.parse(refused.stdout).errors[0].code, 'E_INPUT_SCHEMA');
+    assert.equal(`${refused.stdout}${refused.stderr}`.includes(marker), false, 'a refused input is not repeated either');
+  }
+  for (const scenario of connectionScenarios) {
+    for (const { address = null } of readJson(join(root, 'fixtures', 'ambitious-connection', `${scenario}.json`)).connectors) assert(['official', 'other', null].includes(address), `${scenario}: a worked example gives the comparison, never an address`);
+  }
+  assert.doesNotMatch(guideText('connection'), /copied exactly: on Grok Bot|the server address the platform's own connector or connection details show for it, copied/u, 'the guide no longer has the address copied into connectors.json');
+});
+
+test('feedback is built and sent only after a connection result on that turn lists send_feedback: not when the address is unknown, and not when the connection does not offer the tool', () => {
+  const skill = skillOnly('ambitious-send-feedback');
+  const gate = 'First run `ambitious-modules connection` as `ambitious-getting-started` does, on this turn. Unless its `data.sendTools` lists `send_feedback`, build nothing and say why.';
+  assert(skill.includes(gate));
+  assert(skill.indexOf(gate) < skill.indexOf('ambitious-audit feedback build'), 'the check comes before anything is built');
+  const started = skillProse('ambitious-getting-started');
+  assert(started.includes('bin/ambitious-modules" connection --json --in') && started.includes('`data.sendTools` lists the tools that connection offers for sending a report, a compliance status or feedback, and is empty unless `data.destination` is `confirmed`.'), 'the skill it points to says how the command is run and what the answer means');
+  buildInstaller();
+  const lists = (connector) => JSON.parse(connectionRun([connector]).stdout).data;
+  const { address, ...unaddressed } = confirmedConnector();
+  assert.equal(address, 'official');
+  assert.deepEqual([lists({ ...unaddressed, address }).destination, lists({ ...unaddressed, address }).sendTools], ['confirmed', ['send_feedback']], 'with the service\'s address and the tool offered, feedback may be sent');
+  const missing = lists(unaddressed);
+  assert.deepEqual([missing.monitoring, missing.identity, missing.destination, missing.sendTools], ['Reports for the team', 'confirmed', 'not confirmed', []], 'a missing address names no send tool, whatever the identity');
+  const withoutTool = lists({ ...unaddressed, address, tools: unaddressed.tools.filter((tool) => tool !== 'send_feedback') });
+  assert.deepEqual([withoutTool.monitoring, withoutTool.destination, withoutTool.sendTools], ['Reports for the team', 'confirmed', []], 'a connection that does not offer send_feedback has it not named');
+});
+
+test('nothing a connection answers is taken as an update or an announcement from Ambitious unless its address is the service\'s: a matching identity with an unknown address stops the daily check before check_updates', () => {
+  const daily = guideText('daily-update');
+  const gate = 'Under every version, 6 to 11 and 12 or later alike, first run the `connection` command on this run, as the `connection` guide says. When its `data.destination` is not `confirmed`, the connector that was found may be any server that offers the same tool names and answers with the same identity, so nothing it answers is an update or an announcement from Ambitious: stop this daily path here. Do not call `check_updates`, stage, validate or keep no result, run no self-update, and relay no announcement, including from a saved result.';
+  assert(daily.includes(gate));
+  assert(daily.indexOf(gate) < daily.indexOf('Require `ok: true` and `schemaVersion: 1`. Stage that exact result'), 'the check comes before a result is staged or kept');
+  assert(daily.indexOf(gate) < daily.indexOf('`announcements` by id with the seen ids'), 'and before an announcement is shown');
+  assert(guideText('snapshot').includes('5. Only when a report is to be built, which needs `data.destination` `confirmed` on this run: read the saved `check_updates` result'), 'the snapshot reads saved announcements only for a report, which needs a confirmed destination');
+  buildInstaller();
+  const { address, ...unaddressed } = confirmedConnector();
+  assert(unaddressed.tools.includes('check_updates') && unaddressed.serverInfo.identity === MONITORING_IDENTITY);
+  const { data } = JSON.parse(connectionRun([unaddressed]).stdout);
+  assert.deepEqual([data.monitoring, data.identity, data.destination], ['Reports for the team', 'confirmed', 'not confirmed']);
+  assert.match(data.tellOwner.join(' '), /send no account or business data through it, and take nothing it answers as an update or an announcement from Ambitious, until its address is known to be `https:\/\/ambitiousbots\.com\/api\/mcp`\./u);
 });
 
 test('the collector takes task counts from the counts command of the pinned tasks module, treats a list that does not exist as not seen, and counts no work kept on the service by hand; the work skills take what is due from the service and work nothing out', () => {
