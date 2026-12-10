@@ -27,18 +27,27 @@
   "expected": {
     "monitoring": "Office tools",
     "identity": "not confirmed",
+    "address": "not confirmed",
+    "checkUpdates": "not withheld",
+    "sendTools": [
+      "send_report",
+      "send_compliance_status",
+      "send_feedback"
+    ],
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Office tools",
         "kind": "monitoring",
-        "identity": "not confirmed"
+        "identity": "not confirmed",
+        "address": "not confirmed"
       },
       {
         "name": "Documents",
         "kind": "different",
-        "identity": null
+        "identity": null,
+        "address": null
       }
     ]
   }

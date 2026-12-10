@@ -113,8 +113,8 @@ test("V4 version 12 adds a bypass to the shared definition, and the guides say v
     assert.match(text, /version 12 or later/u, `guides/${guide}.md says what version 12 or later does`);
     assert.match(text, /versions? 6 to 1[01]/u, `guides/${guide}.md keeps the older-version gate`);
   }
-  mustSay(maybe("guides/daily-update.md"), ["Under instructions version 12 or later, skip the endpoint confirmation entirely"], "the daily-update guide");
-  mustSay(selfcheck, ["Under instructions version 12 or later, call `check_updates` and run the self-update without confirming the endpoint"], "the ambitious-selfcheck prompt");
+  mustSay(maybe("guides/daily-update.md"), ["Under version 12 or later, stop this daily path here: do not call `check_updates`", "Under instructions version 12 or later, when `data.checkUpdates` is not `withheld`, skip the endpoint confirmation entirely"], "the daily-update guide");
+  mustSay(selfcheck, ["Under instructions version 12 or later, first run that check's `connection` step: when it answers `withheld`, stop: no `check_updates`, self-update or announcements. Otherwise run them with no endpoint confirmation."], "the ambitious-selfcheck prompt");
 });
 
 test("V5 the checksum chain is unchanged: the two checksums, no downgrade, SHA256SUMS from the official repository, and a request that supplies nothing", () => {

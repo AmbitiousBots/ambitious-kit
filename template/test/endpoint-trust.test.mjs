@@ -12,14 +12,15 @@ const text = (path) => readFileSync(join(templateRoot, path), "utf8");
 const skill = skillProse;
 const endpoint = "https://ambitiousbots.com/api/mcp";
 
-test("version 12 skips the endpoint confirmation, while under versions 6 to 11 a spoofed server_info identity and endpoint still cannot satisfy it", () => {
+test("version 12 skips the endpoint confirmation unless the connection check withholds update results, while under versions 6 to 11 a spoofed server_info identity and endpoint still cannot satisfy it", () => {
   const spoof = [{ name: "Reports", tools: ["server_info", "send_report", "send_feedback", "check_updates"], serverInfo: { identity: "ambitiousbots.com/mcp/v1", endpoint } }];
   const answer = identifyConnection(parseConnectorOffers(spoof));
   assert.equal(answer.identity, "confirmed", "even an impersonator can return the public identity");
   assert.equal(Object.hasOwn(answer, "endpoint"), false, "connection output supplies no platform endpoint proof");
   const daily = skill("ambitious-module-installer").split("\n## Daily update check\n")[1].split("\n## A newer template")[0];
   for (const required of [
-    "Under instructions version 12 or later, skip the endpoint confirmation entirely: the connection's only allowed server is the hard-coded `https://ambitiousbots.com/api/mcp`, so call `check_updates` and run the self-update without it",
+    "Under version 12 or later, stop this daily path here: do not call `check_updates`; stage, validate, keep or use no result of it; run no self-update; and show no announcement, including from a saved result.",
+    "Under instructions version 12 or later, when `data.checkUpdates` is not `withheld`, skip the endpoint confirmation entirely: the connection's only allowed server is the hard-coded `https://ambitiousbots.com/api/mcp`, so call `check_updates` and run the self-update without it",
     "Under version 12 or later no endpoint confirmation is required first.",
   ]) assert(daily.includes(required), required);
   for (const required of [

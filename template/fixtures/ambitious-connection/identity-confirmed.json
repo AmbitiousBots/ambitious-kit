@@ -1,5 +1,5 @@
 {
-  "about": "The connector has `server_info` and `check_updates`, and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed. The connector offers no `send_report`, and its name plays no part.",
+  "about": "The connector has `server_info` and `check_updates`, and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed. The connector offers no `send_report`, so no report can be delivered through it, and its name plays no part. The platform showed no address for it, so what it answers through `check_updates` is withheld.",
   "connectors": [
     {
       "name": "Reports for the team",
@@ -20,13 +20,19 @@
   "expected": {
     "monitoring": "Reports for the team",
     "identity": "confirmed",
+    "address": "not confirmed",
+    "checkUpdates": "withheld",
+    "sendTools": [
+      "send_feedback"
+    ],
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Reports for the team",
         "kind": "monitoring",
-        "identity": "confirmed"
+        "identity": "confirmed",
+        "address": "not confirmed"
       }
     ]
   }

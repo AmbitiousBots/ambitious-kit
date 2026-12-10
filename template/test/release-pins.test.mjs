@@ -12,7 +12,7 @@ const INSTRUCTIONS_SHA256 = "d77b302ef1ee6695a01987eb2c40ff90fac1c779f5c1e140fb5
 const PREVIOUS_INSTRUCTIONS_SHA256 = "a8d4a525c36307e83a7d8e669e1fab31408ea5efa5a480d91aa85ab16fe95040";
 const NEW_GRANTS = ["item-read-tools", "item-write-tool"];
 const WITHDRAWN_GRANTS = [];
-const PROMPT_FIRST_TEMPLATES = { "ambitious-selfcheck": "0.4.6", "ambitious-snapshot": "0.4.5", "ambitious-due-work": PREVIOUS_KIT_VERSION };
+const PROMPT_FIRST_TEMPLATES = { "ambitious-selfcheck": KIT_VERSION, "ambitious-snapshot": "0.4.5", "ambitious-due-work": PREVIOUS_KIT_VERSION };
 const PINS_SHA256 = "8291fe6e57927db8a893fc92458b980cee09018ea07552c135d26537108441f3";
 
 const text = (...path) => readFileSync(join(repoRoot, ...path), "utf8");
@@ -69,7 +69,7 @@ test(`the instructions stay version ${INSTRUCTIONS_VERSION}, byte for byte the t
   assert.deepEqual(Object.keys(current.reasons).filter((grant) => !previous.grants.includes(grant)), NEW_GRANTS, "each new grant carries its reason");
 });
 
-test("the routine prompts are the ones template 0.6.3 had and the module pins are the ones template 0.4.10 had", () => {
+test("the snapshot and due-work prompts are the ones template 0.6.3 had, the selfcheck prompt is new with this template and the one before it is recorded as earlier, and the module pins are the ones template 0.4.10 had", () => {
   assert.equal(sha256(text("template", "modules.lock.json")), PINS_SHA256, "template/modules.lock.json pins the module releases template 0.4.10 pinned");
   const versions = Object.fromEntries(readJson(join(templateRoot, "modules.lock.json")).map((row) => [row.module, row.version]));
   assert.deepEqual(
@@ -80,6 +80,7 @@ test("the routine prompts are the ones template 0.6.3 had and the module pins ar
   for (const [name, { current }] of Object.entries(history)) {
     assert.equal(current.firstTemplate, PROMPT_FIRST_TEMPLATES[name], `${name} keeps the prompt an recorded template first provides`);
   }
+  assert.deepEqual([history["ambitious-selfcheck"].earlier[0].firstTemplate, history["ambitious-selfcheck"].earlier[0].whitespaceSha256], ["0.4.6", "f1b74f91df36f142084771624ec9f11e98b0ffb831b5f6d834051c51b2412639"], "the selfcheck prompt templates 0.4.6 to 0.6.3 published is recorded as earlier, so a bot that still runs it is told it is out of date");
 });
 
 test(`the README and the package guides name the ${KIT_VERSION} release files and carry its release notes`, () => {
@@ -92,7 +93,7 @@ test(`the README and the package guides name the ${KIT_VERSION} release files an
   }
   assert.ok(readme.includes(`\`kit-v${KIT_VERSION}\``));
   const notes = readme.split(`\n### ${KIT_VERSION}\n`)[1]?.split("\n### ")[0] ?? "";
-  for (const required of ["`server_info` and `check_updates`", "`server_info`, `send_report` and `send_feedback`", "is still found", "`data.monitoring`", "must answer exactly `ambitiousbots.com/mcp/v1`", "no longer offer a paid review", "The instructions stay version 18", "The routine prompts and the module pins stay the same."]) assert.ok(notes.includes(required), required);
+  for (const required of ["`server_info` and `check_updates`", "`server_info`, `send_report` and `send_feedback`", "is still found", "`data.monitoring`", "must answer exactly `ambitiousbots.com/mcp/v1`", "no longer offer a paid review", "The instructions stay version 18", "`data.address`, `data.checkUpdates` and `data.sendTools`", "until the bots it serves run this installer or a later one", "The selfcheck routine's prompt changes with the withheld rule above, and the earlier prompt is recorded in `routines.json`", "the other two prompts and the module pins stay the same.", "keeps its old text until that file is replaced by hand"]) assert.ok(notes.includes(required), required);
   const lastNotes = readme.split(`\n### ${PREVIOUS_KIT_VERSION}\n`)[1]?.split("\n### ")[0] ?? "";
   for (const required of ["Instructions version 18 adds", ...NEW_GRANTS.map((grant) => `\`${grant}\``), "template/instructions/17.md", "Bots on versions 13 to 17", "7:30 AM", "empty reply", "missing digest"]) assert.ok(lastNotes.includes(required), `the ${PREVIOUS_KIT_VERSION} release notes say: ${required}`);
   const previousNotes = readme.split("\n### 0.6.2\n")[1].split("\n### ")[0];

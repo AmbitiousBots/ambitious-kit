@@ -1,17 +1,28 @@
 {
   "ambitious-selfcheck": {
     "current": {
-      "firstTemplate": "0.4.6",
-      "whitespaceSha256": "f1b74f91df36f142084771624ec9f11e98b0ffb831b5f6d834051c51b2412639",
+      "firstTemplate": "0.7.0",
+      "whitespaceSha256": "5ee1e001d5a2c507a62b0ee84d560513b821bc1767ba055a2af63c6ac6b745c1",
       "variants": [
         {
-          "template": "0.4.6",
-          "whitespaceSha256": "700faf40fd189173cca23a152abacbbb6c011a75959956bbc1e5600e43c44e73",
+          "template": "0.7.0",
+          "whitespaceSha256": "f8d319a147049bf23c6578ae664151ceca13eba40146bdee8f680ba1a80b95a1",
           "difference": "Ends with the added line \"Destination: the run's reply, in this bot's own chat\"."
         }
       ]
     },
     "earlier": [
+      {
+        "firstTemplate": "0.4.6",
+        "whitespaceSha256": "f1b74f91df36f142084771624ec9f11e98b0ffb831b5f6d834051c51b2412639",
+        "variants": [
+          {
+            "template": "0.4.6",
+            "whitespaceSha256": "700faf40fd189173cca23a152abacbbb6c011a75959956bbc1e5600e43c44e73",
+            "difference": "Ends with the added line \"Destination: the run's reply, in this bot's own chat\"."
+          }
+        ]
+      },
       {
         "firstTemplate": "0.4.5",
         "whitespaceSha256": "46827b41bbcc7f85241cc5489ce021854c252bf0161a9e46c88288aed2435b40",

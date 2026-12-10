@@ -15,13 +15,17 @@
   "expected": {
     "monitoring": null,
     "identity": null,
+    "address": null,
+    "checkUpdates": null,
+    "sendTools": [],
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Ambitious",
         "kind": "different",
-        "identity": "mismatch"
+        "identity": "mismatch",
+        "address": null
       }
     ]
   }
