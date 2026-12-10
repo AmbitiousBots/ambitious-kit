@@ -1,22 +1,23 @@
 {
-  "about": "Two connectors offer the three tools. Each is reported, none is chosen, and the owner decides which one to keep.",
+  "about": "Two connectors offer Ambitious service tool sets (one with the current tools and one with the legacy send_report tool set during rollout). Each is reported, none is chosen, and the owner decides which one to keep.",
   "connectors": [
     {
-      "name": "Monitoring",
+      "name": "Workspace",
       "tools": [
+        "add_document",
+        "check_updates",
         "factory_environment",
         "factory_match",
         "factory_plan",
         "factory_version",
-        "send_compliance_status",
+        "get_document",
         "send_feedback",
-        "send_report",
         "server_info"
       ],
       "serverInfo": null
     },
     {
-      "name": "Monitoring (old)",
+      "name": "Workspace (old)",
       "tools": [
         "server_info",
         "send_report",
@@ -26,19 +27,19 @@
     }
   ],
   "expected": {
-    "monitoring": null,
+    "connection": null,
     "identity": null,
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
-        "name": "Monitoring",
-        "kind": "monitoring",
+        "name": "Workspace",
+        "kind": "ambitious",
         "identity": "not confirmed"
       },
       {
-        "name": "Monitoring (old)",
-        "kind": "monitoring",
+        "name": "Workspace (old)",
+        "kind": "ambitious",
         "identity": "not confirmed"
       }
     ]
