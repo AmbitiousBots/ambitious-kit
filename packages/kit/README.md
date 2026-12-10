@@ -87,7 +87,7 @@ There are two installers. `ambitious-install` puts one named module release in p
 `src/cli/install-main.ts` is bundled to `ambitious-install-<version>.mjs` in a kit release:
 
 ```text
-node ambitious-install-0.6.3.mjs <module> <version> --from <https address or directory of the release> [--kind mjs|pyz] [--runtime]
+node ambitious-install-0.6.4.mjs <module> <version> --from <https address or directory of the release> [--kind mjs|pyz] [--runtime]
 ```
 
 It downloads `SHA256SUMS` and the asset, compares the SHA-256, and only then moves the file into `$AMBITIOUS_HOME/bin` by a rename, records the checksum and switches the link `ambitious-<module>`. Running it again for an installed version downloads and writes nothing. The checksum shows the file is the one the release lists; it does not show who published the release. Its own error codes are `E_INSTALL_DOWNLOAD` and `E_INSTALL_CHECKSUM`, both exit code 1. `spec/` holds a TLA+ model of these steps.
@@ -95,15 +95,15 @@ It downloads `SHA256SUMS` and the asset, compares the SHA-256, and only then mov
 `src/cli/modules-main.ts` is bundled to `ambitious-modules-<version>.mjs`, with the pins in `template/modules.lock.json` embedded:
 
 ```text
-node ambitious-modules-0.6.3.mjs sync [--json] [--from <mirror directory>] [--lock <lock file>] [--runtime <module>] [--instructions <file>] [--routines <file>]
-node ambitious-modules-0.6.3.mjs skill-files [--json]
-node ambitious-modules-0.6.3.mjs skills [--json] [--in <file>]
-node ambitious-modules-0.6.3.mjs connection [--json] [--in <file>]
-node ambitious-modules-0.6.3.mjs self-update --version <version> --sha256 <hex> [--json]
-node ambitious-modules-0.6.3.mjs instructions-merge --current <file> --published <file> --published-sha256 <hex> [--json]
-node ambitious-modules-0.6.3.mjs apply-plan --current <file> --published <file> --published-sha256 <hex> [--routines <file>] [--read-back <file>] [--json]
-node ambitious-modules-0.6.3.mjs guide [<topic>] [--json]
-node ambitious-modules-0.6.3.mjs review-page [--built] [--in <file>] [--json]
+node ambitious-modules-0.6.4.mjs sync [--json] [--from <mirror directory>] [--lock <lock file>] [--runtime <module>] [--instructions <file>] [--routines <file>]
+node ambitious-modules-0.6.4.mjs skill-files [--json]
+node ambitious-modules-0.6.4.mjs skills [--json] [--in <file>]
+node ambitious-modules-0.6.4.mjs connection [--json] [--in <file>]
+node ambitious-modules-0.6.4.mjs self-update --version <version> --sha256 <hex> [--json]
+node ambitious-modules-0.6.4.mjs instructions-merge --current <file> --published <file> --published-sha256 <hex> [--json]
+node ambitious-modules-0.6.4.mjs apply-plan --current <file> --published <file> --published-sha256 <hex> [--routines <file>] [--read-back <file>] [--json]
+node ambitious-modules-0.6.4.mjs guide [<topic>] [--json]
+node ambitious-modules-0.6.4.mjs review-page [--built] [--in <file>] [--json]
 ```
 
 For every pinned module, `sync` runs the same install steps with one more check: the asset's SHA-256 must match the pin as well as the release's `SHA256SUMS`, so a release that was changed after it was pinned is refused. It then runs the module's `selfcheck --json` through the link in `$AMBITIOUS_HOME/bin`, with Node for an `.mjs` module and Python 3.13 for a `.pyz` one. It prints one envelope:
@@ -130,7 +130,7 @@ Each file is fetched from the HTTPS release address in the pin. When that is ref
 
 `sync --routines <file>` compares a bot's routines with the template's. The file is a JSON list of `{ name, schedule, prompt }`, one entry for each routine the bot has now, outside the private data directory; other fields are ignored. `data.routines.routines` has one entry for each routine of the template: `state` is `current`, `out-of-date` (the prompt is one an earlier template published; `publishedIn` names the first template that had it), `missing` (the bot has no routine of that name) or `custom` (nobody published that prompt); `problem` is `routine-prompt-out-of-date`, `routine-missing`, `routine-custom` or `null`; `match` is `exact` or `whitespace` as above, or `variant` when the prompt is a published one with a `Destination:` line added at its end, which `template/routines.json` records for each published prompt because some copies of the template stored their routines that way; `schedule` holds the bot's schedule and the template's, and a different time is not a problem; `starts` is `active` or `paused`; `prompt` is the template's prompt and `proposed` the file that holds it. Each problem adds one entry to `data.problems`. A routine the template does not have is not looked at. The command never writes to the named file and changes no routine; `apply-plan` plans the replacement of a prompt.
 
-`connection` says which of a bot's connectors is the connection to the Ambitious monitoring service. Its input, on stdin or `--in`, is a list of `{ name, tools, serverInfo }`: the connector's name, the names of its tools as the platform's tool catalog lists them (`null` when they were not read), and the object its `server_info` tool returned (`null` when that tool was not called). A connector is `monitoring` when its tools include `server_info`, `send_report` and `send_feedback`; its `identity` is `confirmed` when `serverInfo.identity` is exactly `ambitiousbots.com/mcp/v1` and `not confirmed` when `server_info` was not called. It is `different` when a tool is missing, or when `server_info` answered with another identity (`identity: mismatch`), and `unidentified` when its tools were not read. The connector's name is never used. `data.monitoring` is the name of the one monitoring connection, or `null` when there is none or more than one; `data.toolsRead` is how many connectors had their tools read and `data.toolsNotRead` names the others. `data.tellOwner` has the sentences to relay: the first says whether there is a monitoring connection among the connectors whose tools were read, how many were read, and which were not. The command calls no tool and contacts no server itself.
+`connection` says which of a bot's connectors is the connection to the Ambitious service. Its input, on stdin or `--in`, is a list of `{ name, tools, serverInfo }`: the connector's name, the names of its tools as the platform's tool catalog lists them (`null` when they were not read), and the object its `server_info` tool returned (`null` when that tool was not called). A connector matches (reported with `kind: "monitoring"` and `data.monitoring` for backwards compatibility with existing callers) when its tools include `server_info` and `check_updates`, or the legacy trio `server_info`, `send_report` and `send_feedback` during rollout; its `identity` is `confirmed` when `serverInfo.identity` is exactly `ambitiousbots.com/mcp/v1` and `not confirmed` when `server_info` was not called. It is `different` when a required tool is missing, or when `server_info` answered with another identity (`identity: mismatch`), and `unidentified` when its tools were not read. The connector's name is never used. `data.monitoring` is the name of the one matched Ambitious connection, or `null` when there is none or more than one; `data.toolsRead` is how many connectors had their tools read and `data.toolsNotRead` names the others. `data.tellOwner` has the sentences to relay: the first says whether there is a matching connection among the connectors whose tools were read, how many were read, and which were not. The command calls no tool and contacts no server itself.
 
 `skill-files` writes the body of every skill of the template to `$AMBITIOUS_HOME/template/skills/<name>.md` and prints `data.skills[]`: each skill's `name`, `description`, `path`, `sha256` and `bytes`. The bodies are embedded at build time from `template/skills`, so they are covered by the same pin as the installer, and the command takes no input. One value cannot be embedded: the installer's own SHA-256, which the `ambitious-module-installer` skill carries as its pin. The build leaves that value blank and the command fills it in from the file it runs from, so the skill it writes pins exactly the installer that wrote it. A bot writes a skill from the file's exact content and then checks the stored body's SHA-256 against the printed one.
 

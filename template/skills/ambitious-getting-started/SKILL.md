@@ -3,7 +3,7 @@ name: ambitious-getting-started
 description: For the Ambitious Bot only. Use on the Ambitious Bot's first chat for routines and monitoring. Also add the Ambitious connection when the owner asks to connect or sign up.
 ---
 
-Template version: 0.6.3
+Template version: 0.6.4
 
 # Getting started
 

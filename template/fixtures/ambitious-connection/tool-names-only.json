@@ -1,17 +1,11 @@
 {
-  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector with the three tools is the monitoring connection, and its identity is not confirmed.",
+  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector with server_info and check_updates is recognized without requiring send_report, and its identity is not confirmed.",
   "connectors": [
     {
-      "name": "Monitoring",
+      "name": "Company server",
       "tools": [
-        "factory_environment",
-        "factory_match",
-        "factory_plan",
-        "factory_version",
-        "send_compliance_status",
-        "send_feedback",
-        "send_report",
-        "server_info"
+        "server_info",
+        "check_updates"
       ],
       "serverInfo": null
     },
@@ -25,13 +19,13 @@
     }
   ],
   "expected": {
-    "monitoring": "Monitoring",
+    "monitoring": "Company server",
     "identity": "not confirmed",
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
-        "name": "Monitoring",
+        "name": "Company server",
         "kind": "monitoring",
         "identity": "not confirmed"
       },

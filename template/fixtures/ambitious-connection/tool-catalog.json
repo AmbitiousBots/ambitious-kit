@@ -1,16 +1,17 @@
 {
-  "about": "The connector status tool shows only a count of tools for each connector, so the names were read from the platform's tool catalog, one connector namespace at a time (on Grok Bot, GetDynamicTools with the namespace), which returns each tool's name and description. Only the names are passed on. One namespace could not be read. The monitoring connection is found among the two connectors whose tools were read, and the third is named as not read.",
+  "about": "The connector status tool shows only a count of tools for each connector, so the names were read from the platform's tool catalog, one connector namespace at a time (on Grok Bot, GetDynamicTools with the namespace), which returns each tool's name and description. Only the names are passed on. One namespace could not be read. The Ambitious connection is found among the two connectors whose tools were read without requiring send_report, and the third is named as not read.",
   "connectors": [
     {
       "name": "Reports",
       "tools": [
+        "add_document",
+        "check_updates",
         "factory_environment",
         "factory_match",
         "factory_plan",
         "factory_version",
-        "send_compliance_status",
+        "get_document",
         "send_feedback",
-        "send_report",
         "server_info"
       ],
       "serverInfo": null

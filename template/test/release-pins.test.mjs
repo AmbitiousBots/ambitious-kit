@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { readJson, repoRoot, sha256, skillOnly, templateRoot } from "./support.mjs";
 
-const KIT_VERSION = "0.6.3";
+const KIT_VERSION = "0.6.4";
 const INSTRUCTIONS_VERSION = 18;
 const INSTRUCTIONS_FIRST_TEMPLATE = "0.6.3";
 const INSTRUCTIONS_SHA256 = "d77b302ef1ee6695a01987eb2c40ff90fac1c779f5c1e140fb50f66c924a2388";
 const PREVIOUS_INSTRUCTIONS_SHA256 = "a8d4a525c36307e83a7d8e669e1fab31408ea5efa5a480d91aa85ab16fe95040";
 const NEW_GRANTS = ["item-read-tools", "item-write-tool"];
 const WITHDRAWN_GRANTS = [];
-const PROMPT_FIRST_TEMPLATES = { "ambitious-selfcheck": "0.4.6", "ambitious-snapshot": "0.4.5", "ambitious-due-work": KIT_VERSION };
+const PROMPT_FIRST_TEMPLATES = { "ambitious-selfcheck": "0.4.6", "ambitious-snapshot": "0.4.5", "ambitious-due-work": "0.6.3" };
 const PINS_SHA256 = "8291fe6e57927db8a893fc92458b980cee09018ea07552c135d26537108441f3";
 
 const text = (...path) => readFileSync(join(repoRoot, ...path), "utf8");
@@ -45,10 +45,10 @@ test(`bot.json, every skill and the installer pin carry template version ${KIT_V
   assert.ok(bot.skills.every(({ body }) => body.startsWith(`Template version: ${KIT_VERSION}\n`)));
   const installerSkill = skillOnly("ambitious-module-installer");
   assert.ok(installerSkill.includes(`releases/download/kit-v${KIT_VERSION}/ambitious-modules-${KIT_VERSION}.mjs`));
-  assert.doesNotMatch(installerSkill, /ambitious-modules-0\.6\.2\.mjs/u, "the installer skill pins this release, not the one before");
+  assert.doesNotMatch(installerSkill, /ambitious-modules-0\.6\.3\.mjs/u, "the installer skill pins this release, not the one before");
 });
 
-test(`the instructions are version ${INSTRUCTIONS_VERSION}, first published by this release, in the file and in bot.json, and version ${INSTRUCTIONS_VERSION - 1} is kept byte for byte, and the difference in what is allowed is the item read and write grants`, () => {
+test(`the instructions are version ${INSTRUCTIONS_VERSION}, first published in ${INSTRUCTIONS_FIRST_TEMPLATE}, in the file and in bot.json, and version ${INSTRUCTIONS_VERSION - 1} is kept byte for byte, and the difference in what is allowed is the item read and write grants`, () => {
   const instructions = text("template", "INSTRUCTIONS.md");
   assert.ok(instructions.startsWith(`Instructions version: ${INSTRUCTIONS_VERSION}\n`));
   assert.equal(sha256(instructions), INSTRUCTIONS_SHA256);
@@ -59,7 +59,7 @@ test(`the instructions are version ${INSTRUCTIONS_VERSION}, first published by t
   assert.deepEqual(
     [current.version, current.firstTemplate, current.file, current.sha256],
     [INSTRUCTIONS_VERSION, INSTRUCTIONS_FIRST_TEMPLATE, "INSTRUCTIONS.md", INSTRUCTIONS_SHA256],
-    "this release publishes one instructions version",
+    "instructions version 18 matches its recorded entry",
   );
   assert.equal(versions.length, INSTRUCTIONS_VERSION);
   const previous = versions.at(-2);
@@ -91,12 +91,15 @@ test(`the README and the package guides name the ${KIT_VERSION} release files an
   }
   assert.ok(readme.includes(`\`kit-v${KIT_VERSION}\``));
   const notes = readme.split(`\n### ${KIT_VERSION}\n`)[1]?.split("\n### ")[0] ?? "";
-  for (const required of ["Instructions version 18 adds", ...NEW_GRANTS.map((grant) => `\`${grant}\``), "template/instructions/17.md", "Bots on versions 13 to 17", "7:30 AM", "empty reply", "missing digest"]) assert.ok(notes.includes(required), required);
+  for (const required of ["`ambitious-modules connection`", "`server_info` and `check_updates`", "without requiring `send_report`", "`AGENTS.md`", "`repo-template/AGENTS.md`", "instructions version 18", "routine prompts and module pins from 0.6.3"]) assert.ok(notes.includes(required), required);
+  const notes063 = readme.split("\n### 0.6.3\n")[1]?.split("\n### ")[0] ?? "";
+  for (const required of ["Instructions version 18 adds", ...NEW_GRANTS.map((grant) => `\`${grant}\``), "template/instructions/17.md", "Bots on versions 13 to 17", "7:30 AM", "empty reply", "missing digest"]) assert.ok(notes063.includes(required), required);
   const previousNotes = readme.split("\n### 0.6.2\n")[1].split("\n### ")[0];
   for (const required of ["Instructions version 17 adds one grant", "`get-definition-tool`", "read-only `get_definition`", "The published version 16 text is in `template/instructions/16.md`", "Bots on versions 13 to 16 apply version 17 on their daily selfcheck", "routine prompts and module pins from 0.6.1", "tasks 0.1.4", "records 0.1.2", "contracts 0.1.1", "compliance 0.1.2", "audit 0.4.1", "video 0.1.1", "scheduling 0.1.1", "constraints 0.1.1", "An upgrade preserves the data in each module's database."]) {
     assert.ok(previousNotes.includes(required), `the 0.6.2 release notes say: ${required}`);
   }
-  assert.ok(readme.indexOf(`### ${KIT_VERSION}`) < readme.indexOf("### 0.6.2"), "the newest release notes come first, and the earlier ones stay as history");
+  assert.ok(readme.indexOf(`### ${KIT_VERSION}`) < readme.indexOf("### 0.6.3"), "the newest release notes come first, and the earlier ones stay as history");
+  assert.ok(readme.indexOf("### 0.6.3") < readme.indexOf("### 0.6.2"), "earlier release notes stay in order");
   assert.ok(previousNotes.includes("For a recipe, the bot can request its graph for a diagram in Pages."), "the release notes scope the diagram graph to a recipe");
   assert.ok(readme.includes("Under versions 13 to 17 the daily selfcheck applies version 18 itself"), "older copies with self-apply gain the item tools through the verified update");
   assert.ok(readme.includes("That text keeps the fact and recipe tools and the read-only `get_definition` tool that version 17 adds"), "the note names the service tools those bots gain");

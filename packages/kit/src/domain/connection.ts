@@ -2,6 +2,7 @@ import { failure } from "./failure.ts";
 import { isRecord } from "./json.ts";
 
 export const MONITORING_IDENTITY = "ambitiousbots.com/mcp/v1";
+export const SERVICE_TOOLS = ["server_info", "check_updates"] as const;
 export const MONITORING_TOOLS = ["server_info", "send_report", "send_feedback"] as const;
 export const IDENTITY_TOOL = "server_info";
 
@@ -32,6 +33,15 @@ const SEPARATORS = ["__", ".", ":", "/"] as const;
 
 const isTool = (shown: string, tool: string): boolean => shown === tool || SEPARATORS.some((separator) => shown.endsWith(`${separator}${tool}`));
 
+const missingFrom = (tools: readonly string[], required: readonly string[]): readonly string[] =>
+  required.filter((tool) => !tools.some((shown) => isTool(shown, tool)));
+
+const matchedTools = (tools: readonly string[]): readonly string[] | null => {
+  if (missingFrom(tools, SERVICE_TOOLS).length === 0) return SERVICE_TOOLS;
+  if (missingFrom(tools, MONITORING_TOOLS).length === 0) return MONITORING_TOOLS;
+  return null;
+};
+
 const counted = (count: number): string => `${count} ${count === 1 ? "connector" : "connectors"}`;
 
 const quoted = (names: readonly string[]): string => names.map((name) => `\`${name}\``).join(", ");
@@ -40,8 +50,9 @@ export const identifyConnector = ({ name, tools, serverInfo }: ConnectorOffer): 
   if (tools === null) {
     return { name, kind: "unidentified", identity: null, why: `The tools of "${name}" were not read, so it cannot be told whether it is the monitoring connection. Its name is not evidence.` };
   }
-  const absent = MONITORING_TOOLS.filter((tool) => !tools.some((shown) => isTool(shown, tool)));
-  if (absent.length > 0) {
+  const matched = matchedTools(tools);
+  if (matched === null) {
+    const absent = missingFrom(tools, SERVICE_TOOLS);
     return { name, kind: "different", identity: null, why: `"${name}" is a different connector: its tools do not include ${quoted(absent)}. Leave it alone.` };
   }
   if (serverInfo === null) {
@@ -49,7 +60,7 @@ export const identifyConnector = ({ name, tools, serverInfo }: ConnectorOffer): 
       name,
       kind: "monitoring",
       identity: "not confirmed",
-      why: `"${name}" has the tools ${quoted(MONITORING_TOOLS)}, so it is taken to be the monitoring connection. Its identity was not confirmed, because \`${IDENTITY_TOOL}\` was not called.`,
+      why: `"${name}" has the tools ${quoted(matched)}, so it is taken to be the monitoring connection. Its identity was not confirmed, because \`${IDENTITY_TOOL}\` was not called.`,
     };
   }
   if (serverInfo.identity === MONITORING_IDENTITY) {
@@ -57,7 +68,7 @@ export const identifyConnector = ({ name, tools, serverInfo }: ConnectorOffer): 
       name,
       kind: "monitoring",
       identity: "confirmed",
-      why: `"${name}" has the tools ${quoted(MONITORING_TOOLS)} and its \`${IDENTITY_TOOL}\` tool answered with the identity \`${MONITORING_IDENTITY}\`.`,
+      why: `"${name}" has the tools ${quoted(matched)} and its \`${IDENTITY_TOOL}\` tool answered with the identity \`${MONITORING_IDENTITY}\`.`,
     };
   }
   const answered = serverInfo.identity === null ? "no identity" : `the identity "${serverInfo.identity}"`;

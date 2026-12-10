@@ -3,7 +3,7 @@ name: ambitious-tasks-page
 description: For the Ambitious Bot only. Use when the Ambitious Bot shows due work or decisions awaiting a person in a Page.
 ---
 
-Template version: 0.6.3
+Template version: 0.6.4
 
 # Present work as a Page
 

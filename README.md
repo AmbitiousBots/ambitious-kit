@@ -23,7 +23,7 @@ Ambitious modules are open-source, single-purpose command-line tools with no use
 
 ## Start a module on the kit
 
-A kit release, tagged `kit-v<version>`, has these files. Start from the [latest release](https://github.com/AmbitiousBots/ambitious-kit/releases/latest); the file names in the steps below are from `kit-v0.6.3`.
+A kit release, tagged `kit-v<version>`, has these files. Start from the [latest release](https://github.com/AmbitiousBots/ambitious-kit/releases/latest); the file names in the steps below are from `kit-v0.6.4`.
 
 | File | Use |
 |---|---|
@@ -43,9 +43,9 @@ For a TypeScript module:
 
    ```json
    "devDependencies": {
-     "@ambitious/kit": "file:vendor/ambitious-kit-0.6.3.tgz",
-     "@ambitious/lint": "file:vendor/ambitious-lint-0.6.3.tgz",
-     "@ambitious/depcruise": "file:vendor/ambitious-depcruise-0.6.3.tgz",
+     "@ambitious/kit": "file:vendor/ambitious-kit-0.6.4.tgz",
+     "@ambitious/lint": "file:vendor/ambitious-lint-0.6.4.tgz",
+     "@ambitious/depcruise": "file:vendor/ambitious-depcruise-0.6.4.tgz",
      "@ambitious/typescript7": "npm:typescript@7.0.2",
      "@types/node": "24.19.2",
      "dependency-cruiser": "18.9.0",
@@ -330,6 +330,12 @@ jobs:
 `tlc.yml` installs the toolchain from the calling repo's `.mise.toml` and runs its `scripts/tlc.mjs`; both come from the template. Input `spec-directory` defaults to `spec`. `lean.yml` installs the Lean version named in the `lean-toolchain` file and runs `lake build`; input `directory` (default `proofs`) is where the Lake package lives.
 
 ## Release notes
+
+### 0.6.4
+
+- `ambitious-modules connection` now recognizes the official Ambitious MCP server from `server_info` and `check_updates` without requiring `send_report`, while retaining the legacy `server_info`, `send_report` and `send_feedback` check during rollout and preserving the released JSON output shape (`data.monitoring` and `kind: "monitoring"`).
+- Updated `AGENTS.md` and `repo-template/AGENTS.md` to describe Ambitious Docs, Flows and Arena and remove the retired monitoring plan text.
+- The template carries instructions version 18 and the routine prompts and module pins from 0.6.3.
 
 ### 0.6.3
 
