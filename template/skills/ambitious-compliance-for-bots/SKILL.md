@@ -3,7 +3,7 @@ name: ambitious-compliance-for-bots
 description: For the Ambitious Bot only. Keep a register of controls, evidence and attestations on the Ambitious service. Use when the Ambitious Bot is asked to track what a program requires, record proof, or see what is missing or due.
 ---
 
-Template version: 0.6.2
+Template version: 0.6.3
 
 # Track controls and evidence
 

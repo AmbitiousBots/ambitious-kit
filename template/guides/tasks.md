@@ -20,6 +20,8 @@ Never say a fact is verified, a recipe is active or a step was answered unless `
 
 ## Work as facts
 
+From instructions version 18, keep tracked work and next steps as items following the `ambitious-records-for-bots` skill. Use the weekday digest for due and stale items. The fact and view procedures below also support work recorded under earlier instructions. Never use a fact to set a person-only stage.
+
 | When | Tool | Input |
 | --- | --- | --- |
 | Work to remember, or a change to it | `upsert_facts` | `idemKey`, `subject` such as `task:` followed by an id, and `facts` |

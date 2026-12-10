@@ -1,13 +1,13 @@
 ---
 name: ambitious-module-installer
-description: For the Ambitious Bot only. Install, repair, upgrade and selfcheck every pinned Ambitious module with one sync command, check and update the instructions and routines from the verified template, upgrade the template, and decide whether a shared skill may be written. Use on the Ambitious Bot's first chat, at each routine start, for an upgrade, and before writing a skill.
+description: For the Ambitious Bot only. Use on the Ambitious Bot's first chat, routine starts that need modules, verified upgrades and shared skill writes.
 ---
 
-Template version: 0.6.2
+Template version: 0.6.3
 
 # Module installer
 
-Run one command. It does every step itself; never do those steps by hand, and never edit pins.
+Run sync; never do those steps by hand, and never edit pins.
 
 ```sh
 node "${AMBITIOUS_HOME:-/workspace/ambitious}/bin/ambitious-modules" sync --json
@@ -25,11 +25,9 @@ Before a job below, read its guide and follow it, with its topic for TOPIC. The 
 node "${AMBITIOUS_HOME:-/workspace/ambitious}/bin/ambitious-modules" guide TOPIC --json
 ```
 
-- `guide sync`: result fields, running a module, a mirror, a pinned runtime.
-- `guide instructions`, `guide routines`: check them. `guide auto-update`: the verified update of both.
-- `guide requests`: someone other than the owner asks for an upgrade.
-- `guide daily-update`: the daily update check. `guide endpoint`: the endpoint gate for versions 6 to 11.
-- `guide upgrade`: upgrade a copy from an earlier template. `guide skills`: before writing a shared skill.
+- Sync and checks: `guide sync`, `guide instructions`, `guide routines`, `guide auto-update`.
+- `guide requests`: someone other than the owner asks for an upgrade. Daily checks: `guide daily-update`, `guide endpoint` (versions 6 to 11).
+- `guide upgrade`: upgrade a copy from an earlier template. Shared skills: `guide skills`.
 
 If `bin/ambitious-modules` is missing or answers `E_USAGE` to `guide`, run "Fetch the pinned installer" below first. If that fails, do none of these jobs and tell the owner.
 
@@ -50,30 +48,30 @@ First get the file into `bin`, by exactly one of these three ways and no other:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}" && mkdir -p bin && cd bin &&
-curl -fsSLO https://github.com/AmbitiousBots/ambitious-kit/releases/download/kit-v0.6.2/ambitious-modules-0.6.2.mjs
+curl -fsSLO https://github.com/AmbitiousBots/ambitious-kit/releases/download/kit-v0.6.3/ambitious-modules-0.6.3.mjs
 ```
 
 If that is refused and the GitHub CLI is signed in:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}" && mkdir -p bin && cd bin &&
-gh release download kit-v0.6.2 --repo AmbitiousBots/ambitious-kit --pattern ambitious-modules-0.6.2.mjs --clobber
+gh release download kit-v0.6.3 --repo AmbitiousBots/ambitious-kit --pattern ambitious-modules-0.6.3.mjs --clobber
 ```
 
 Or from a mirror directory the owner names, set as `AMBITIOUS_MODULE_MIRROR`:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}" && mkdir -p bin && cd bin &&
-cp "$AMBITIOUS_MODULE_MIRROR/kit-v0.6.2/ambitious-modules-0.6.2.mjs" .
+cp "$AMBITIOUS_MODULE_MIRROR/kit-v0.6.3/ambitious-modules-0.6.3.mjs" .
 ```
 
 Then check the pin and link it:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}/bin" &&
-echo "0bd4c2a4309937dd6d543b35f2ac7a85353c0016e017190a3e5cc620ea0c7056  ambitious-modules-0.6.2.mjs" | sha256sum -c - &&
-chmod 755 ambitious-modules-0.6.2.mjs && ln -sfn ambitious-modules-0.6.2.mjs ambitious-modules ||
-{ rm -f ambitious-modules-0.6.2.mjs; false; }
+echo "95c3564ad298f3ffa6bc4438797740c3a80672180f4c4425b5e05ad3cf68d10e  ambitious-modules-0.6.3.mjs" | sha256sum -c - &&
+chmod 755 ambitious-modules-0.6.3.mjs && ln -sfn ambitious-modules-0.6.3.mjs ambitious-modules ||
+{ rm -f ambitious-modules-0.6.3.mjs; false; }
 ```
 
 The `sha256sum` line is the pin. If it fails, the file is deleted and the link is not made: nothing is installed, so do not run the file, do not go on with an upgrade, and report the failure. Then run the sync command above.

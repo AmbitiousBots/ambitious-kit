@@ -56,6 +56,17 @@ The analysis and its review Page need no connection or subscription. Under instr
 Reply once, briefly, only for changes or something needing the owner; otherwise end with an empty reply. Never send by another channel. Never invent successful results.
 Feedback follows the `ambitious-send-feedback` skill.
 
+## ambitious-due-work
+
+Schedule: weekdays at 7:30 AM
+Time zone: the owner's time zone as the platform gives it; ask the owner only when it gives none
+Destination: the run's reply, in this bot's own chat
+Starts: active
+
+Call `get_due_work` only when this bot's instructions allow it, with the current instant as `at` and the owner's IANA time zone as `timezone`. Follow the `ambitious-records-for-bots` skill. Never answer from memory.
+Report only overdue, due today, due soon or stale items this bot owns or that wait on the owner. Reply in this bot's own chat, bottom line first, then one line per item (what, who, next step, due). If the check fails or is incomplete, say so. Never set a person-only stage. Never send email, Slack or any outbound message.
+If the complete result has no matching work, end with an empty reply.
+
 ## Routines from packs
 
 Use a reviewed pack when one is available and relevant to the owner's business. Do not invent a catalog download or use an unpinned module to fill a gap.

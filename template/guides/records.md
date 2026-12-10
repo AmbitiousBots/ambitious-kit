@@ -8,18 +8,26 @@ Each tool lists its own input schema on the connection, and that schema is the r
 
 | When | Tool | Input |
 | --- | --- | --- |
-| A new record, or values of one change | `upsert_facts` | `idemKey`, `subject` and `facts`: 1 to 50 entries of `key` and `value`, each with an optional `type` and `source` |
+| Subject facts under versions 15 to 17, or additional facts on an item | `upsert_facts` | `idemKey`, `subject` and `facts`: 1 to 50 entries of `key` and `value`, each with an optional `type` and `source` |
 | Reading one record | `list_facts` | `subject`, alone |
 | Reading every record, or every record of one kind | `list_facts` | Optional `kind` and `limit`; `after` is the `subject` and `key` of the last fact of the page before |
 | The owner wants a list kept: a filter, an order or a count | `define_view` | `view`: `dslVersion` 1, `kind` `view`, `id`, `version`, `select`, and optional `title`, `from`, `where`, `compute`, `groupBy`, `orderBy`, `limit` |
 | Reading that list | `query_view` | `viewId` |
+
+## Items and the weekday digest
+
+Use `upsert_item` and `list_items` only when this bot's instructions allow them (version 18 or later). Keep records as Ambitious items in the owner's organization. Send a stable `id` and `idemKey` for a write. Omit `expectedVersion` on creation and send the version last read for an update. On a version conflict, reread before deciding whether the change is still needed. Retry an identical request with the same key. Keep no local file or database copy.
+
+During the digest, read only. Obtain the current instant, the owner's IANA time zone and the bot and owner identities from trusted platform or setup information. Call `get_due_work` only when this bot's instructions allow it. If the time zone or an identity needed to scope the result is unknown, ask in this bot's chat and stop. If the instructions, sign-in or tools do not allow the read, report that here and stop.
+Read `items.overdue`, `items.dueToday`, `items.dueSoon` and `items.stale`. Include dated obligations from `obligations.late` and `obligations.due`. A decision alone does not make an obligation due. Match IDs against `list_items` filtered by this bot's owner identity to find records it owns, including stale records without a next step. Follow `after` with each returned `next` until null, even across an empty page. For an item outside that set, include it only if `next.who` explicitly names the human owner. Never infer identity from a title, a waiting stage or an unassigned decision.
+Put the most urgent matching work first. Show each ID once, retaining its most urgent category. Never use organization-wide counts to summarize the filtered digest. Use the returned title or ID, responsible party, next step and date. Mark a missing value unknown. Join a matching obligation to its decision by subject for the next step, using the returned due date and decision reasons. If either truncated flag is true, a bucket count exceeds its returned rows, or a required read fails, report the incomplete check in this chat, even if no matches were visible.
 
 ## Subjects, keys and types
 
 A kind is a lower-case word of at most 32 letters, digits and underscores, starting with a letter. An id is letters, digits, dots, underscores and hyphens, starting with a letter or a digit. The whole subject is at most 64 characters. Agree the kind and the keys with the owner before the first write, and use the same ones for every record of that kind: a view finds records by them.
 A key is one to eight lower-case segments joined by dots, each starting with a letter and at most 32 characters. A key may not end in `verified`, `verified_by` or `verified_at`: those words read a fact's review.
 A type is `text`, `int`, `number`, `bool`, `date`, `datetime` or `json`. When `type` is left out, the service takes it from the value: a string is `text`. So give `type` `date` with a date written `"YYYY-MM-DD"`, and `type` `datetime` with an instant, so that the service refuses a value that is not one.
-A stage is a fact like any other, such as `stage` with the value `open`. The service does not check which stage may follow which: agree the stages with the owner, and where a move needs steps or a person's decision, keep it as a recipe, as the `tasks` guide says.
+Use the item's stage and next-step fields for workflow state. Never set a person-only stage through any tool.
 
 ## Writing and reading
 
@@ -48,7 +56,7 @@ The service holds, for each organization, at most 10,000 subjects. One write hol
 
 ## Records an earlier template kept on this computer
 
-Templates before 0.5.0 kept typed records in the `ambitious-records` module's database on this computer. That data stays where it is and stays readable with that module's `type list`, `query` and `history` commands. Nothing moves by itself. When the owner wants a record carried over, read it with the module, agree the kind and the keys with the owner, and write it as facts through the tools above. Add nothing new there, and never edit a module's database.
+Templates before 0.5.0 kept typed records in the `ambitious-records` module's database on this computer. That data stays where it is and stays readable with that module's `type list`, `query` and `history` commands. Nothing moves by itself. When the owner wants a record carried over, read it with the module, agree the kind and the keys with the owner, and keep it through the item or fact tools its instructions allow. Add nothing new there, and never edit a module's database.
 Template 0.5.0 kept typed records on the service through earlier tools of the connection, which this bot's instructions no longer name. Call none of them. The tools above do not read what was kept that way. When the owner wants such a record carried over, the owner reads it on the service's `/records` page and says what to enter.
 
 Read every tool result, and relay its error code and message on failure. Never place credentials in a fact: the service refuses text that holds a private key or a known kind of API key, and that refusal is not the only guard.

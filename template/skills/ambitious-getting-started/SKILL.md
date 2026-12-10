@@ -1,9 +1,9 @@
 ---
 name: ambitious-getting-started
-description: For the Ambitious Bot only. Ask three setup questions, schedule the routines in the owner's time zone, check capabilities, write the first audit Page and find or add the Ambitious connection. Use on the Ambitious Bot's first chat and when the owner asks about setup, monitoring, connecting or signing up.
+description: For the Ambitious Bot only. Use on the Ambitious Bot's first chat for routines and monitoring. Also add the Ambitious connection when the owner asks to connect or sign up.
 ---
 
-Template version: 0.6.2
+Template version: 0.6.3
 
 # Getting started
 
@@ -24,7 +24,7 @@ Hard rules:
 
 - A yes records the owner's monitoring choice. It does not authorize a subscription or a connection.
 - Use the time zone the platform already gives for the owner. Ask the owner only when the platform gives none. Never assume UTC silently.
-- Create the daily `ambitious-snapshot` active only when this bot's instructions allow an active snapshot; under older instructions create it paused. Create every routine but the two daily ones paused.
+- Create `ambitious-selfcheck` active. Create `ambitious-snapshot` active only when this bot's instructions allow an active snapshot; under older instructions create it paused. Create the weekday digest active only when this bot's instructions allow it. Create other routines paused.
 - Write a value you could not observe as `null`, never as zero or a guess, and an unreported role as `unknown`.
 - Identify the monitoring connection by the tools it offers, not its display name. Call `server_info` only when this bot's instructions allow it, and no other tool of that connection as a step of this skill.
 - Under instructions version 12 or later the monitoring runs in the background: the snapshot sends its report and compliance status on schedule and feedback as it arises, with no owner approval or preview. Under versions 6 to 11 reports need a platform-confirmed pre-approval and feedback per-call approval; a setup answer is never tool approval.

@@ -76,7 +76,7 @@
   },
   {
     "id": "records-on-the-service",
-    "userVisible": "Under instructions version 15 or later an Ambitious Bot keeps records, work, contracts and the compliance register in the owner's organization on the Ambitious service, as documents, facts, views and recipes, through the tools its instructions name, and adds nothing new to a module's database on its own computer. A fact is usable as soon as the bot writes it. Only a signed-in member of the owner's organization marks a fact verified, activates a recipe that waits for a person or answers a step that waits for a person, on the service's records page; no tool does, and the bot never claims one happened unless a tool result shows it. The instructions, the skills and the guides name none of the tools of the stores the service is retiring and hold no rule that a person confirms a fact before it counts. Under earlier instructions the skills call none of the present tools and tell the owner that the instructions update turns this on. A bot on versions 13 to 16 applies version 17 on its daily selfcheck. Version 17 allows the read-only get_definition tool to read one active recipe or view definition by ID, and, for a recipe, its graph for a diagram in Pages when requested. This is checked in the template's text and generated files, not against the service.",
+    "userVisible": "Under instructions version 15 or later an Ambitious Bot keeps records, work, contracts and the compliance register in the owner's organization on the Ambitious service, as documents, facts, views and recipes, through the tools its instructions name, and adds nothing new to a module's database on its own computer. A fact is usable as soon as the bot writes it. Only a signed-in member of the owner's organization marks a fact verified, activates a recipe that waits for a person or answers a step that waits for a person, on the service's records page; no tool does, and the bot never claims one happened unless a tool result shows it. The instructions, the skills and the guides name none of the tools of the stores the service is retiring and hold no rule that a person confirms a fact before it counts. Under earlier instructions the skills call none of the present tools and tell the owner that the instructions update turns this on. A bot on versions 13 to 17 applies version 18 on its daily selfcheck. Version 17 allows the read-only get_definition tool to read one active recipe or view definition by ID, and, for a recipe, its graph for a diagram in Pages when requested. This is checked in the template's text and generated files, not against the service.",
     "check": "node --test --test-name-pattern='version 16 can apply' template/test/apply-plan.test.mjs && node --test template/test/guide-contracts.test.mjs && node --test --test-name-pattern='a bot on template 0.4.10|a bot on template 0.5.0' template/test/e2e.test.mjs && node --test --test-name-pattern='no skill and no routine requires|the hard rules stay|the instructions are short|the instructions state the boundaries|the collector takes task counts' template/test/check.test.mjs"
   },
   {
@@ -156,8 +156,13 @@
   },
   {
     "id": "template-size-budget",
-    "userVisible": "The bot template stays small enough to be typed into the platform: every skill and both routine prompts are held to one size budget, a conservative one and not a measured platform limit, and a release over it cannot be built.",
+    "userVisible": "The bot template stays small enough to be typed into the platform: every skill and all routine prompts are held to one size budget, a conservative one and not a measured platform limit, and a release over it cannot be built.",
     "check": "node scripts/template-generate.mjs --check && node --test --test-name-pattern='budget' template/test/check.test.mjs"
+  },
+  {
+    "id": "due-work-digest",
+    "userVisible": "On weekdays the bot reports overdue, due today, due soon and stale work it owns or that waits on the owner in its own chat. A complete check with no matching items has an empty reply.",
+    "check": "node --test --test-name-pattern='weekday due-work digest' template/test/check.test.mjs"
   },
   {
     "id": "weekly-review-page",
