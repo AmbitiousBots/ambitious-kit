@@ -25,7 +25,7 @@ Use only the platform's own tools, in this order. The names are Grok Bot's.
 
 ## Afterwards
 
-The tools of a connection that was just added may appear only on the next turn. When they are there, find it as the `connection` guide says: by its three tool names, then by its identity where this bot's instructions allow that call, and by the address in the platform's own connection details where the platform shows one. Tell the owner what was found, and what was not confirmed.
+The tools of a connection that was just added may appear only on the next turn. When they are there, find it as the `connection` guide says: by its tool names (`server_info` and `check_updates`, or the legacy set `server_info`, `send_report` and `send_feedback`), then by its identity where this bot's instructions allow that call, and by the address in the platform's own connection details where the platform shows one. Tell the owner what was found, and what was not confirmed.
 
 Signed in is what the platform's status says, or what a call that needs the sign-in shows by succeeding. The service answers `server_info`, `check_updates`, the factory tools and `send_feedback` without a sign-in, so an answer from any of them shows that the server is reachable, not that anyone is signed in. Never say that a report was sent, would be accepted or is ready to send because one of them answered. Until the platform reports the sign-in, say that the connection is added and the sign-in is waiting for the owner.
 

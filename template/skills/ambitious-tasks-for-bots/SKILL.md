@@ -3,7 +3,7 @@ name: ambitious-tasks-for-bots
 description: For the Ambitious Bot only. Use when the Ambitious Bot records work, checks what is due or done, or runs a repeatable process.
 ---
 
-Template version: 0.6.4
+Template version: 0.6.3
 
 # Track work
 

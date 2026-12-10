@@ -3,7 +3,7 @@ name: ambitious-contracts-for-bots
 description: For the Ambitious Bot only. Keep a contract, the facts read from it and what it obliges on the Ambitious service. Use when the Ambitious Bot is asked to track obligations, renewals or deadlines from a contract or an amendment.
 ---
 
-Template version: 0.6.4
+Template version: 0.6.3
 
 # Contracts for bots
 

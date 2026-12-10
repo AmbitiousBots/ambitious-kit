@@ -28,6 +28,7 @@ const published = readJson(join(root, 'instructions.json'));
 const permissions = readJson(join(root, 'permissions.json'));
 const MONITORING_ADDRESS = 'https://ambitiousbots.com/api/mcp';
 const MONITORING_IDENTITY = 'ambitiousbots.com/mcp/v1';
+const SERVICE_TOOLS = ['server_info', 'check_updates'];
 const MONITORING_TOOLS = ['server_info', 'send_report', 'send_feedback'];
 const FACTORY_TOOLS = ['factory_environment', 'factory_version', 'factory_match', 'factory_plan'];
 const FACT_TOOLS = ['add_document', 'get_document', 'upsert_facts', 'list_facts', 'define_view', 'query_view'];
@@ -644,11 +645,12 @@ test('the time zone comes from the platform when it gives one, is asked for only
   for (const text of prose) assert.doesNotMatch(text, /routines? runs? in UTC|or UTC until|Then ask for the owner's time zone/u);
 });
 
-test('the monitoring connection is found by its three tool names and never by its name or a guessed address; its identity is confirmed only where the instructions allow the call, and a connector that fails is left alone', () => {
+test('the monitoring connection is found by its tool names and never by its name or a guessed address; its identity is confirmed only where the instructions allow the call, and a connector that fails is left alone', () => {
+  const acceptedSets = `${SERVICE_TOOLS.map((tool) => `\`${tool}\``).join(' and ')}, or the legacy set ${MONITORING_TOOLS.slice(0, 2).map((tool) => `\`${tool}\``).join(', ')} and \`${MONITORING_TOOLS[2]}\``;
   for (const name of ['ambitious-getting-started', 'ambitious-capability-probe']) {
     const text = skillText(name);
     assert(text.includes('Identify the monitoring connection by the tools the connector offers, never by its display name.'), name);
-    assert(text.includes(`a connector whose tool list includes all three of ${MONITORING_TOOLS.slice(0, 2).map((tool) => `\`${tool}\``).join(', ')} and \`${MONITORING_TOOLS[2]}\``), name);
+    assert(text.includes(`a connector whose tool list includes ${acceptedSets}`), name);
     assert(text.includes(`must be exactly \`${MONITORING_IDENTITY}\``), name);
     assert.match(text, /only when this bot's instructions allow calling `server_info`/u, name);
     assert.match(text, /Instructions that let nothing leave this computer except through `send_report` and `send_feedback` do not allow step 2/u, name);
@@ -669,11 +671,13 @@ test('the monitoring connection is found by its three tool names and never by it
     assert(text.includes('`template/fixtures/ambitious-connection` under `AMBITIOUS_HOME`'), name);
   }
   const started = skillText('ambitious-getting-started');
+  assert(started.includes(`by its tool names (${acceptedSets})`), 'the connect guide names both accepted tool sets');
   for (const cell of ['`monitoring` | `confirmed`', '`monitoring` | `not confirmed`', '`different` | `mismatch`', '`different` | `null`', '`unidentified` | `null`']) assert(started.includes(`| ${cell} |`), `ambitious-getting-started must have the table row ${cell}`);
   assert(started.includes(`\`${MONITORING_ADDRESS}\``), 'the skill tells the owner which address the connector\'s own settings should show');
   assert(readFileSync(join(root, 'INSTRUCTIONS.md'), 'utf8').includes(`\`${MONITORING_ADDRESS}\``));
-  const { MONITORING_IDENTITY: inInstaller, MONITORING_TOOLS: toolsInInstaller } = readConnectionRule();
+  const { MONITORING_IDENTITY: inInstaller, SERVICE_TOOLS: serviceToolsInInstaller, MONITORING_TOOLS: toolsInInstaller } = readConnectionRule();
   assert.equal(inInstaller, MONITORING_IDENTITY);
+  assert.deepEqual(serviceToolsInInstaller, SERVICE_TOOLS);
   assert.deepEqual(toolsInInstaller, MONITORING_TOOLS);
 });
 
@@ -681,6 +685,7 @@ const readConnectionRule = () => {
   const source = readFileSync(join(repoRoot, 'packages', 'kit', 'src', 'domain', 'connection.ts'), 'utf8');
   return {
     MONITORING_IDENTITY: /MONITORING_IDENTITY = "([^"]+)"/u.exec(source)?.[1],
+    SERVICE_TOOLS: [...(/SERVICE_TOOLS = \[([^\]]+)\]/u.exec(source)?.[1] ?? '').matchAll(/"([^"]+)"/gu)].map(([, tool]) => tool),
     MONITORING_TOOLS: [...(/MONITORING_TOOLS = \[([^\]]+)\]/u.exec(source)?.[1] ?? '').matchAll(/"([^"]+)"/gu)].map(([, tool]) => tool),
   };
 };

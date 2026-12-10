@@ -4,7 +4,7 @@ This is reference text for the `ambitious-getting-started` and `ambitious-capabi
 
 Identify the monitoring connection by the tools the connector offers, never by its display name. The platform's connector list may show no server address, so do not wait for one and do not guess one.
 
-1. Tool names. The monitoring connection is a connector whose tool list includes all three of `server_info`, `send_report` and `send_feedback`. The platform's connector status tool may show only how many tools each connector has, not their names. A count is not a tool list. Read the names from the platform's tool catalog, one connector namespace at a time, with the platform's dynamic tool discovery: on Grok Bot, `GetDynamicTools` with the connector's namespace returns that connector's tool names and descriptions. Do it for every connector, not only for one whose name looks right, and copy each tool name as it was returned. Write every connector's name and the tool names read for it to `connectors.json` under `AMBITIOUS_HOME`, never under `/home/box/agent-data`, and ask the installer:
+1. Tool names. The monitoring connection is a connector whose tool list includes `server_info` and `check_updates`, or the legacy set `server_info`, `send_report` and `send_feedback`. The platform's connector status tool may show only how many tools each connector has, not their names. A count is not a tool list. Read the names from the platform's tool catalog, one connector namespace at a time, with the platform's dynamic tool discovery: on Grok Bot, `GetDynamicTools` with the connector's namespace returns that connector's tool names and descriptions. Do it for every connector, not only for one whose name looks right, and copy each tool name as it was returned. Write every connector's name and the tool names read for it to `connectors.json` under `AMBITIOUS_HOME`, never under `/home/box/agent-data`, and ask the installer:
 
 ```sh
 node "${AMBITIOUS_HOME:-/workspace/ambitious}/bin/ambitious-modules" connection --json --in "${AMBITIOUS_HOME:-/workspace/ambitious}/connectors.json"
@@ -19,10 +19,10 @@ Instructions that let nothing leave this computer except through `send_report` a
 
 | `data.connectors[].kind` | `identity` | Meaning |
 | --- | --- | --- |
-| `monitoring` | `confirmed` | It has the three tools and answered with the service's identity. |
-| `monitoring` | `not confirmed` | It has the three tools and `server_info` was not called. Say so. |
-| `different` | `mismatch` | It has the three tools but answered with another identity. Send it nothing. |
-| `different` | `null` | It lacks one of the three tools. |
+| `monitoring` | `confirmed` | It has a matching tool set and answered with the service's identity. |
+| `monitoring` | `not confirmed` | It has a matching tool set and `server_info` was not called. Say so. |
+| `different` | `mismatch` | It has a matching tool set but answered with another identity. Send it nothing. |
+| `different` | `null` | It lacks the required tools of either set. |
 | `unidentified` | `null` | Its tools were not read, so nothing can be said about it. |
 
 `data.monitoring` is the name of the one monitoring connection, or `null` when there is none or more than one. `data.toolsRead` is how many connectors had their tools read, and `data.toolsNotRead` names the connectors whose tools were not read.
