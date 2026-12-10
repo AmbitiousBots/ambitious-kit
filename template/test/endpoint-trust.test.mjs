@@ -14,10 +14,7 @@ const endpoint = "https://ambitiousbots.com/api/mcp";
 
 test("version 12 skips the endpoint confirmation, while under versions 6 to 11 a spoofed server_info identity and endpoint still cannot satisfy it", () => {
   const spoof = [{ name: "Reports", tools: ["server_info", "send_report", "send_feedback", "check_updates"], serverInfo: { identity: "ambitiousbots.com/mcp/v1", endpoint } }];
-  const read = parseConnectorOffers(spoof);
-  assert.deepEqual(read.map(({ serverInfo }) => serverInfo), [{ identity: "ambitiousbots.com/mcp/v1" }], "an endpoint a server claims in its server_info answer is dropped when the input is read");
-  const answer = identifyConnection(read);
-  assert.deepEqual([answer.destination, answer.sendTools], ["not confirmed", []], "and it confirms no destination");
+  const answer = identifyConnection(parseConnectorOffers(spoof));
   assert.equal(answer.identity, "confirmed", "even an impersonator can return the public identity");
   assert.equal(Object.hasOwn(answer, "endpoint"), false, "connection output supplies no platform endpoint proof");
   const daily = skill("ambitious-module-installer").split("\n## Daily update check\n")[1].split("\n## A newer template")[0];

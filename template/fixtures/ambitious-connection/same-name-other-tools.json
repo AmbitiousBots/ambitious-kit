@@ -7,23 +7,19 @@
         "search_notes",
         "create_note"
       ],
-      "serverInfo": null,
-      "address": null
+      "serverInfo": null
     }
   ],
   "expected": {
     "monitoring": null,
     "identity": null,
-    "destination": null,
-    "sendTools": [],
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Ambitious",
         "kind": "different",
-        "identity": null,
-        "address": null
+        "identity": null
       }
     ]
   }

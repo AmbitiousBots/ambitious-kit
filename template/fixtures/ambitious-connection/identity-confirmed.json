@@ -1,5 +1,5 @@
 {
-  "about": "The connector has `server_info` and `check_updates`, and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed, and the platform's own connection details show the service's address, so the destination is confirmed. The connector offers no `send_report` and no `send_compliance_status`: the only send tool to call is `send_feedback`, and no report is built for it. Its name plays no part.",
+  "about": "The connector has `server_info` and `check_updates`, and server_info was called. It returned the identity of the Ambitious service, so the identity is confirmed. The connector offers no `send_report`, and its name plays no part.",
   "connectors": [
     {
       "name": "Reports for the team",
@@ -14,25 +14,19 @@
       ],
       "serverInfo": {
         "identity": "ambitiousbots.com/mcp/v1"
-      },
-      "address": "official"
+      }
     }
   ],
   "expected": {
     "monitoring": "Reports for the team",
     "identity": "confirmed",
-    "destination": "confirmed",
-    "sendTools": [
-      "send_feedback"
-    ],
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Reports for the team",
         "kind": "monitoring",
-        "identity": "confirmed",
-        "address": "confirmed"
+        "identity": "confirmed"
       }
     ]
   }

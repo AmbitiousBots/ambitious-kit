@@ -12,8 +12,7 @@
         "send_feedback",
         "server_info"
       ],
-      "serverInfo": null,
-      "address": null
+      "serverInfo": null
     },
     {
       "name": "Service (old)",
@@ -22,29 +21,24 @@
         "send_report",
         "send_feedback"
       ],
-      "serverInfo": null,
-      "address": null
+      "serverInfo": null
     }
   ],
   "expected": {
     "monitoring": null,
     "identity": null,
-    "destination": null,
-    "sendTools": [],
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Service",
         "kind": "monitoring",
-        "identity": "not confirmed",
-        "address": "not confirmed"
+        "identity": "not confirmed"
       },
       {
         "name": "Service (old)",
         "kind": "monitoring",
-        "identity": "not confirmed",
-        "address": "not confirmed"
+        "identity": "not confirmed"
       }
     ]
   }
