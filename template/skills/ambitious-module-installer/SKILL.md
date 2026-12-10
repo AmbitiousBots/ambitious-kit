@@ -3,7 +3,7 @@ name: ambitious-module-installer
 description: For the Ambitious Bot only. Use on the Ambitious Bot's first chat, routine starts that need modules, verified upgrades and shared skill writes.
 ---
 
-Template version: 0.6.3
+Template version: 0.7.0
 
 # Module installer
 
@@ -48,30 +48,30 @@ First get the file into `bin`, by exactly one of these three ways and no other:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}" && mkdir -p bin && cd bin &&
-curl -fsSLO https://github.com/AmbitiousBots/ambitious-kit/releases/download/kit-v0.6.3/ambitious-modules-0.6.3.mjs
+curl -fsSLO https://github.com/AmbitiousBots/ambitious-kit/releases/download/kit-v0.7.0/ambitious-modules-0.7.0.mjs
 ```
 
 If that is refused and the GitHub CLI is signed in:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}" && mkdir -p bin && cd bin &&
-gh release download kit-v0.6.3 --repo AmbitiousBots/ambitious-kit --pattern ambitious-modules-0.6.3.mjs --clobber
+gh release download kit-v0.7.0 --repo AmbitiousBots/ambitious-kit --pattern ambitious-modules-0.7.0.mjs --clobber
 ```
 
 Or from a mirror directory the owner names, set as `AMBITIOUS_MODULE_MIRROR`:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}" && mkdir -p bin && cd bin &&
-cp "$AMBITIOUS_MODULE_MIRROR/kit-v0.6.3/ambitious-modules-0.6.3.mjs" .
+cp "$AMBITIOUS_MODULE_MIRROR/kit-v0.7.0/ambitious-modules-0.7.0.mjs" .
 ```
 
 Then check the pin and link it:
 
 ```sh
 cd "${AMBITIOUS_HOME:-/workspace/ambitious}/bin" &&
-echo "95c3564ad298f3ffa6bc4438797740c3a80672180f4c4425b5e05ad3cf68d10e  ambitious-modules-0.6.3.mjs" | sha256sum -c - &&
-chmod 755 ambitious-modules-0.6.3.mjs && ln -sfn ambitious-modules-0.6.3.mjs ambitious-modules ||
-{ rm -f ambitious-modules-0.6.3.mjs; false; }
+echo "a4fb0b12ce15adcc2eaab5bd82f5cb900f75548c765c5fb5529938ebf51a5883  ambitious-modules-0.7.0.mjs" | sha256sum -c - &&
+chmod 755 ambitious-modules-0.7.0.mjs && ln -sfn ambitious-modules-0.7.0.mjs ambitious-modules ||
+{ rm -f ambitious-modules-0.7.0.mjs; false; }
 ```
 
 The `sha256sum` line is the pin. If it fails, the file is deleted and the link is not made: nothing is installed, so do not run the file, do not go on with an upgrade, and report the failure. Then run the sync command above.

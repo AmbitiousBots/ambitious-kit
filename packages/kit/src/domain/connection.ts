@@ -1,9 +1,11 @@
 import { failure } from "./failure.ts";
 import { isRecord } from "./json.ts";
 
-export const MONITORING_IDENTITY = "ambitiousbots.com/mcp/v1";
-export const MONITORING_TOOLS = ["server_info", "send_report", "send_feedback"] as const;
+export const CONNECTION_IDENTITY = "ambitiousbots.com/mcp/v1";
 export const IDENTITY_TOOL = "server_info";
+export const SERVICE_TOOLS = ["server_info", "check_updates"] as const;
+export const EARLIER_TOOLS = ["server_info", "send_report", "send_feedback"] as const;
+export const CONNECTION_TOOL_SETS = [SERVICE_TOOLS, EARLIER_TOOLS] as const;
 
 export type ConnectorOffer = {
   readonly name: string;
@@ -38,26 +40,31 @@ const quoted = (names: readonly string[]): string => names.map((name) => `\`${na
 
 export const identifyConnector = ({ name, tools, serverInfo }: ConnectorOffer): ConnectorFinding => {
   if (tools === null) {
-    return { name, kind: "unidentified", identity: null, why: `The tools of "${name}" were not read, so it cannot be told whether it is the monitoring connection. Its name is not evidence.` };
+    return { name, kind: "unidentified", identity: null, why: `The tools of "${name}" were not read, so it cannot be told whether it is the Ambitious connection. Its name is not evidence.` };
   }
-  const absent = MONITORING_TOOLS.filter((tool) => !tools.some((shown) => isTool(shown, tool)));
-  if (absent.length > 0) {
-    return { name, kind: "different", identity: null, why: `"${name}" is a different connector: its tools do not include ${quoted(absent)}. Leave it alone.` };
+  const offered = CONNECTION_TOOL_SETS.find((set) => set.every((tool) => tools.some((shown) => isTool(shown, tool))));
+  if (offered === undefined) {
+    return {
+      name,
+      kind: "different",
+      identity: null,
+      why: `"${name}" is a different connector: its tools include neither ${quoted(SERVICE_TOOLS)} nor the earlier set ${quoted(EARLIER_TOOLS)}. Leave it alone.`,
+    };
   }
   if (serverInfo === null) {
     return {
       name,
       kind: "monitoring",
       identity: "not confirmed",
-      why: `"${name}" has the tools ${quoted(MONITORING_TOOLS)}, so it is taken to be the monitoring connection. Its identity was not confirmed, because \`${IDENTITY_TOOL}\` was not called.`,
+      why: `"${name}" has the tools ${quoted(offered)}, so it is taken to be the Ambitious connection. Its identity was not confirmed, because \`${IDENTITY_TOOL}\` was not called.`,
     };
   }
-  if (serverInfo.identity === MONITORING_IDENTITY) {
+  if (serverInfo.identity === CONNECTION_IDENTITY) {
     return {
       name,
       kind: "monitoring",
       identity: "confirmed",
-      why: `"${name}" has the tools ${quoted(MONITORING_TOOLS)} and its \`${IDENTITY_TOOL}\` tool answered with the identity \`${MONITORING_IDENTITY}\`.`,
+      why: `"${name}" has the tools ${quoted(offered)} and its \`${IDENTITY_TOOL}\` tool answered with the identity \`${CONNECTION_IDENTITY}\`.`,
     };
   }
   const answered = serverInfo.identity === null ? "no identity" : `the identity "${serverInfo.identity}"`;
@@ -65,7 +72,7 @@ export const identifyConnector = ({ name, tools, serverInfo }: ConnectorOffer): 
     name,
     kind: "different",
     identity: "mismatch",
-    why: `"${name}" is a different connector: it has the tool names of the monitoring connection, but its \`${IDENTITY_TOOL}\` tool answered with ${answered}, not \`${MONITORING_IDENTITY}\`. Leave it alone and send it nothing.`,
+    why: `"${name}" is a different connector: it has the tool names of the Ambitious connection, but its \`${IDENTITY_TOOL}\` tool answered with ${answered}, not \`${CONNECTION_IDENTITY}\`. Leave it alone and send it nothing.`,
   };
 };
 
@@ -82,10 +89,10 @@ export const identifyConnection = (offers: readonly ConnectorOffer[]): Connectio
       : `The tools of ${counted(toolsNotRead.length)} were not read: ${toolsNotRead.map((name) => `"${name}"`).join(", ")}. Read their tool names from the platform's tool catalog and run this again.`;
   const summary =
     found.length > 1
-      ? `More than one connector looks like the monitoring connection among ${read}: ${found.map(({ name }) => `"${name}"`).join(", ")}. None was chosen; the owner decides which one to keep. ${notRead}`
+      ? `More than one connector looks like the Ambitious connection among ${read}: ${found.map(({ name }) => `"${name}"`).join(", ")}. None was chosen; the owner decides which one to keep. ${notRead}`
       : only === undefined
-        ? `There is no monitoring connection among ${read}. ${notRead}${toolsNotRead.length === 0 ? " The `connect` guide says how the Ambitious connection is added and signed in to." : ""}`
-        : `"${only.name}" is the monitoring connection, found among ${read}. ${notRead}`;
+        ? `There is no Ambitious connection among ${read}. ${notRead}${toolsNotRead.length === 0 ? " The `connect` guide says how the Ambitious connection is added and signed in to." : ""}`
+        : `"${only.name}" is the Ambitious connection, found among ${read}. ${notRead}`;
   return {
     monitoring: only?.name ?? null,
     identity: only?.kind === "monitoring" ? only.identity : null,

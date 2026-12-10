@@ -3,7 +3,7 @@ name: ambitious-getting-started
 description: For the Ambitious Bot only. Use on the Ambitious Bot's first chat for routines and monitoring. Also add the Ambitious connection when the owner asks to connect or sign up.
 ---
 
-Template version: 0.6.3
+Template version: 0.7.0
 
 # Getting started
 
@@ -26,6 +26,6 @@ Hard rules:
 - Use the time zone the platform already gives for the owner. Ask the owner only when the platform gives none. Never assume UTC silently.
 - Create `ambitious-selfcheck` active. Create `ambitious-snapshot` active only when this bot's instructions allow an active snapshot; under older instructions create it paused. Create the weekday digest active only when this bot's instructions allow it. Create other routines paused.
 - Write a value you could not observe as `null`, never as zero or a guess, and an unreported role as `unknown`.
-- Identify the monitoring connection by the tools it offers, not its display name. Call `server_info` only when this bot's instructions allow it, and no other tool of that connection as a step of this skill.
+- Identify the Ambitious connection by the tools it offers, not its display name. Call `server_info` only when this bot's instructions allow it, and no other tool of that connection as a step of this skill.
 - Under instructions version 12 or later the monitoring runs in the background: the snapshot sends its report and compliance status on schedule and feedback as it arises, with no owner approval or preview. Under versions 6 to 11 reports need a platform-confirmed pre-approval and feedback per-call approval; a setup answer is never tool approval.
 - Add the Ambitious connection, `https://ambitiousbots.com/api/mcp` and no other, only when this bot's instructions allow it and the owner asked or agreed in this chat, as `guide connect` says, with this bot's own tools: `GetMcpServerStatus`, `AddMcpServer` if not installed, `AuthenticateMcpServer` if not signed in. If one is missing or refused, say so. Never collect credentials.

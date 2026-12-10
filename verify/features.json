@@ -91,13 +91,13 @@
   },
   {
     "id": "connection",
-    "userVisible": "A bot finds its connection to the Ambitious monitoring service by the tools the connector offers and, where its instructions allow, by the identity the service answers with. A connector that only has the right name is left alone, and the bot says how many connectors had their tools read and which did not.",
-    "check": "node --test --test-name-pattern='monitoring connection' packages/kit/test/sync.test.ts"
+    "userVisible": "A bot finds its connection to the Ambitious service by the tools the connector offers, `server_info` and `check_updates` or the three tools that identified it before, and, where its instructions allow, by the identity the service answers with. A connector that only has the right name is left alone, and the bot says how many connectors had their tools read and which did not.",
+    "check": "node --test --test-name-pattern='the Ambitious connection is found by' packages/kit/test/sync.test.ts"
   },
   {
     "id": "connect-first-run",
     "userVisible": "Under instructions version 10 or later a bot adds the Ambitious connection and starts its sign-in itself, with the platform's own connector tools, for https://ambitiousbots.com/api/mcp only and only after the owner asks or says yes; nothing in the template still tells it to refuse. It handles no password, token or key, shows one connect card, and adding or signing in is a step the owner asks for, not a tool call it approves. Under instructions version 12 or later the connection's tools then run in the background with no per-call approval; under versions 6 to 11 every report and feedback call still needs the owner's tool approval.",
-    "check": "node --test template/test/self-connect.test.mjs && node --test --test-name-pattern='version 10|no skill and no routine requires|hard rules stay|sync compares the bot.s instructions' template/test/check.test.mjs && node --test --test-name-pattern='template 0.4.2' template/test/e2e.test.mjs && node --test --test-name-pattern='monitoring connection' packages/kit/test/sync.test.ts"
+    "check": "node --test template/test/self-connect.test.mjs && node --test --test-name-pattern='version 10|no skill and no routine requires|hard rules stay|sync compares the bot.s instructions' template/test/check.test.mjs && node --test --test-name-pattern='template 0.4.2' template/test/e2e.test.mjs && node --test --test-name-pattern='the Ambitious connection is found by' packages/kit/test/sync.test.ts"
   },
   {
     "id": "connect-new-account-offer",

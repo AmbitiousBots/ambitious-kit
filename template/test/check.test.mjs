@@ -28,7 +28,8 @@ const published = readJson(join(root, 'instructions.json'));
 const permissions = readJson(join(root, 'permissions.json'));
 const MONITORING_ADDRESS = 'https://ambitiousbots.com/api/mcp';
 const MONITORING_IDENTITY = 'ambitiousbots.com/mcp/v1';
-const MONITORING_TOOLS = ['server_info', 'send_report', 'send_feedback'];
+const SERVICE_TOOLS = ['server_info', 'check_updates'];
+const EARLIER_TOOLS = ['server_info', 'send_report', 'send_feedback'];
 const FACTORY_TOOLS = ['factory_environment', 'factory_version', 'factory_match', 'factory_plan'];
 const FACT_TOOLS = ['add_document', 'get_document', 'upsert_facts', 'list_facts', 'define_view', 'query_view'];
 const RECIPE_TOOLS = ['define_recipe', 'compile_recipe', 'list_definitions', 'plan_recipe', 'run_recipe', 'list_schedules', 'get_run', 'emit_signal', 'list_claimable_steps', 'claim_step', 'complete_step', 'fail_step'];
@@ -200,7 +201,7 @@ test('the instructions are short and hold nothing that changes with a release: n
   for (const [, skill] of contents.matchAll(/`(ambitious-[a-z-]+)` skill/gu)) assert(expectedSkills.includes(skill), `the instructions point at ${skill}, which is not a skill of this template`);
   for (const skill of ['ambitious-getting-started', 'ambitious-module-installer']) assert(contents.includes(`\`${skill}\` skill`), `the instructions must point at ${skill}`);
   const namedTools = [...new Set([...contents.matchAll(/`([a-z]+_[a-z_]+)`/gu)].map(([, tool]) => tool))].sort();
-  assert.deepEqual(namedTools, [...MONITORING_TOOLS, 'check_updates', 'send_compliance_status', ...FACTORY_TOOLS, ...FACT_TOOLS, ...RECIPE_TOOLS, 'get_definition', 'list_items', 'get_due_work', 'upsert_item', ...FEEDBACK_QUEUE_TOOLS].sort(), 'the instructions name the tools of the Ambitious connection that a bot may call, and no other');
+  assert.deepEqual(namedTools, [...EARLIER_TOOLS, 'check_updates', 'send_compliance_status', ...FACTORY_TOOLS, ...FACT_TOOLS, ...RECIPE_TOOLS, 'get_definition', 'list_items', 'get_due_work', 'upsert_item', ...FEEDBACK_QUEUE_TOOLS].sort(), 'the instructions name the tools of the Ambitious connection that a bot may call, and no other');
   assert.equal(namedTools.length, 33);
   assert.match(contents, /`list_definitions`, `get_definition`, `plan_recipe`/u);
   assert.match(contents, /The read-only `get_definition` tool reads one active recipe or view definition by ID, and for a recipe can include its graph for a diagram in Pages\./u);
@@ -644,11 +645,13 @@ test('the time zone comes from the platform when it gives one, is asked for only
   for (const text of prose) assert.doesNotMatch(text, /routines? runs? in UTC|or UTC until|Then ask for the owner's time zone/u);
 });
 
-test('the monitoring connection is found by its three tool names and never by its name or a guessed address; its identity is confirmed only where the instructions allow the call, and a connector that fails is left alone', () => {
+test('the Ambitious connection is found by `server_info` and `check_updates`, or by the earlier three tool names, and never by its name or a guessed address; its identity is confirmed only where the instructions allow the call, and a connector that fails is left alone', () => {
   for (const name of ['ambitious-getting-started', 'ambitious-capability-probe']) {
     const text = skillText(name);
-    assert(text.includes('Identify the monitoring connection by the tools the connector offers, never by its display name.'), name);
-    assert(text.includes(`a connector whose tool list includes all three of ${MONITORING_TOOLS.slice(0, 2).map((tool) => `\`${tool}\``).join(', ')} and \`${MONITORING_TOOLS[2]}\``), name);
+    assert(text.includes('Identify the Ambitious connection by the tools the connector offers, never by its display name.'), name);
+    assert(text.includes(`The Ambitious connection is a connector whose tool list includes both \`${SERVICE_TOOLS[0]}\` and \`${SERVICE_TOOLS[1]}\`.`), name);
+    assert(text.includes(`A connector whose tool list includes all three of ${EARLIER_TOOLS.slice(0, 2).map((tool) => `\`${tool}\``).join(', ')} and \`${EARLIER_TOOLS[2]}\`, the tools a copy connected earlier may still show, is taken to be it as well.`), name);
+    assert.doesNotMatch(text, /monitoring connection|It has the three tools|lacks one of the three tools/u, `${name} must not make the earlier three tools the only way to find the connection`);
     assert(text.includes(`must be exactly \`${MONITORING_IDENTITY}\``), name);
     assert.match(text, /only when this bot's instructions allow calling `server_info`/u, name);
     assert.match(text, /Instructions that let nothing leave this computer except through `send_report` and `send_feedback` do not allow step 2/u, name);
@@ -659,8 +662,8 @@ test('the monitoring connection is found by its three tool names and never by it
     assert.match(text, /do not wait for one and do not guess one/u, name);
     assert(text.includes('The platform\'s connector status tool may show only how many tools each connector has, not their names. A count is not a tool list.'), name);
     assert(text.includes('Read the names from the platform\'s tool catalog, one connector namespace at a time, with the platform\'s dynamic tool discovery: on Grok Bot, `GetDynamicTools` with the connector\'s namespace returns that connector\'s tool names and descriptions.'), name);
-    assert.match(text, /When the platform has no such discovery, every `tools` is `null`[.,:] ?(?:Then )?no monitoring connection is identified and no identity is confirmed/u, name);
-    assert.match(text, /whether there is a monitoring connection among the connectors whose tools were read, how many were read, and (?:how many were not, with their names|which were not)/u, name);
+    assert.match(text, /When the platform has no such discovery, every `tools` is `null`[.,:] ?(?:Then )?no Ambitious connection is identified and no identity is confirmed/u, name);
+    assert.match(text, /whether there is an Ambitious connection among the connectors whose tools were read, how many were read, and (?:how many were not, with their names|which were not)/u, name);
     for (const field of ['`data.toolsRead`', '`data.toolsNotRead`']) assert(text.includes(field), `${name} must name ${field}`);
     assert.doesNotMatch(text, /as the connector list shows them|the connector list shows no tools/u, `${name} must not send the bot to a connector list for tool names: it may show only counts`);
     assert.doesNotMatch(text, /whose server address is exactly|does not show addresses/u, `${name} must not make the address the test: the platform's connector list shows none`);
@@ -672,17 +675,15 @@ test('the monitoring connection is found by its three tool names and never by it
   for (const cell of ['`monitoring` | `confirmed`', '`monitoring` | `not confirmed`', '`different` | `mismatch`', '`different` | `null`', '`unidentified` | `null`']) assert(started.includes(`| ${cell} |`), `ambitious-getting-started must have the table row ${cell}`);
   assert(started.includes(`\`${MONITORING_ADDRESS}\``), 'the skill tells the owner which address the connector\'s own settings should show');
   assert(readFileSync(join(root, 'INSTRUCTIONS.md'), 'utf8').includes(`\`${MONITORING_ADDRESS}\``));
-  const { MONITORING_IDENTITY: inInstaller, MONITORING_TOOLS: toolsInInstaller } = readConnectionRule();
-  assert.equal(inInstaller, MONITORING_IDENTITY);
-  assert.deepEqual(toolsInInstaller, MONITORING_TOOLS);
+  for (const cell of ['It has one of the two tool sets and answered with the service\'s identity.', 'It has one of the two tool sets and `server_info` was not called. Say so.', 'It has one of the two tool sets but answered with another identity. Send it nothing.', 'It has neither tool set whole.']) assert(started.includes(`| ${cell} |`), `ambitious-getting-started must have the table meaning: ${cell}`);
+  assert(started.includes('find it as the `connection` guide says: by its tool names, `server_info` and `check_updates`, then by its identity'), 'the connect guide names the tools a connection added now offers');
+  assert.deepEqual(readConnectionRule(), { CONNECTION_IDENTITY: MONITORING_IDENTITY, SERVICE_TOOLS, EARLIER_TOOLS }, 'the installer goes by the same identity and the same two tool sets');
 });
 
 const readConnectionRule = () => {
   const source = readFileSync(join(repoRoot, 'packages', 'kit', 'src', 'domain', 'connection.ts'), 'utf8');
-  return {
-    MONITORING_IDENTITY: /MONITORING_IDENTITY = "([^"]+)"/u.exec(source)?.[1],
-    MONITORING_TOOLS: [...(/MONITORING_TOOLS = \[([^\]]+)\]/u.exec(source)?.[1] ?? '').matchAll(/"([^"]+)"/gu)].map(([, tool]) => tool),
-  };
+  const listed = (name) => [...(new RegExp(`${name} = \\[([^\\]]+)\\]`, 'u').exec(source)?.[1] ?? '').matchAll(/"([^"]+)"/gu)].map(([, tool]) => tool);
+  return { CONNECTION_IDENTITY: /CONNECTION_IDENTITY = "([^"]+)"/u.exec(source)?.[1], SERVICE_TOOLS: listed('SERVICE_TOOLS'), EARLIER_TOOLS: listed('EARLIER_TOOLS') };
 };
 
 for (const scenario of connectionScenarios) {
@@ -702,13 +703,14 @@ for (const scenario of connectionScenarios) {
     const [summary] = envelope.data.tellOwner;
     const counted = (count) => `${count} ${count === 1 ? 'connector' : 'connectors'}`;
     assert(summary.includes(`among the ${counted(toolsRead)} whose tools were read`), 'the first sentence for the owner says how many connectors had their tools read');
-    assert.equal(summary.startsWith('There is no monitoring connection among '), monitoring === null && fixture.expected.connectors.every(({ kind }) => kind !== 'monitoring'));
-    assert.equal(summary.startsWith(`"${monitoring}" is the monitoring connection, found among `), monitoring !== null);
+    assert.equal(summary.startsWith('There is no Ambitious connection among '), monitoring === null && fixture.expected.connectors.every(({ kind }) => kind !== 'monitoring'));
+    assert.equal(summary.startsWith(`"${monitoring}" is the Ambitious connection, found among `), monitoring !== null);
+    assert.doesNotMatch([...envelope.data.tellOwner, ...envelope.data.connectors.map(({ why }) => why)].join(' '), /monitoring/iu, 'no sentence for the owner calls it a monitoring connection');
     assert.equal(summary.includes(`The tools of ${counted(toolsNotRead.length)} were not read: ${toolsNotRead.map((name) => `"${name}"`).join(', ')}.`), toolsNotRead.length > 0, 'and how many were not, by name');
     assert.equal(summary.includes('No connector was left unread.'), toolsNotRead.length === 0);
     assert.doesNotMatch(envelope.data.tellOwner.join(' '), /could not be identified/u);
     for (const connector of envelope.data.connectors) assert(connector.why.includes(`"${connector.name}"`), 'each answer says which connector it is about');
-    if (fixture.expected.monitoring === null) assert(envelope.data.tellOwner.length > 0, 'with no single monitoring connection there is something to tell the owner');
+    if (fixture.expected.monitoring === null) assert(envelope.data.tellOwner.length > 0, 'with no single Ambitious connection there is something to tell the owner');
   });
 }
 
@@ -719,9 +721,14 @@ test('the connection fixtures cover each answer the command can give, and the co
   const confirmed = readJson(join(root, 'fixtures', 'ambitious-connection', 'identity-confirmed.json')).connectors[0];
   assert.equal(confirmed.serverInfo.identity, MONITORING_IDENTITY);
   assert.equal(confirmed.serverInfo.endpoint, MONITORING_ADDRESS);
-  for (const tool of MONITORING_TOOLS) assert(confirmed.serverInfo.tools.includes(tool) && confirmed.tools.includes(tool));
-  assert(fixtures.some(({ connectors }) => connectors.some(({ name, tools }) => /ambitious/iu.test(name) && tools !== null && !MONITORING_TOOLS.every((tool) => tools.includes(tool)))), 'one fixture has a connector named Ambitious that is not the monitoring connection');
-  assert(fixtures.some(({ connectors, expected }) => expected.monitoring !== null && !/ambitious/iu.test(connectors.find(({ name }) => name === expected.monitoring).name)), 'one fixture has a monitoring connection whose name does not say so');
+  for (const tool of SERVICE_TOOLS) assert(confirmed.serverInfo.tools.includes(tool) && confirmed.tools.includes(tool));
+  assert.equal(confirmed.tools.includes('send_report') || confirmed.serverInfo.tools.includes('send_report'), false, 'the confirmed fixture is a service that offers no send_report');
+  const has = (set) => ({ tools }) => tools !== null && set.every((tool) => tools.includes(tool));
+  const found = fixtures.flatMap(({ connectors, expected }) => connectors.filter(({ name }) => expected.connectors.some((answer) => answer.name === name && answer.kind === 'monitoring')));
+  assert(found.some((connector) => has(SERVICE_TOOLS)(connector) && !has(EARLIER_TOOLS)(connector)), 'one fixture finds the connection by server_info and check_updates alone');
+  assert(found.some((connector) => has(EARLIER_TOOLS)(connector) && !has(SERVICE_TOOLS)(connector)), 'one fixture finds the connection by the earlier three tools alone');
+  assert(fixtures.some(({ connectors }) => connectors.some(({ name, tools }) => /ambitious/iu.test(name) && tools !== null && !has(SERVICE_TOOLS)({ tools }) && !has(EARLIER_TOOLS)({ tools }))), 'one fixture has a connector named Ambitious that is not the Ambitious connection');
+  assert(fixtures.some(({ connectors, expected }) => expected.monitoring !== null && !/ambitious/iu.test(connectors.find(({ name }) => name === expected.monitoring).name)), 'one fixture has an Ambitious connection whose name does not say so');
   const catalog = readJson(join(root, 'fixtures', 'ambitious-connection', 'tool-catalog.json'));
   assert.match(catalog.about, /shows only a count of tools for each connector.*read from the platform's tool catalog, one connector namespace at a time \(on Grok Bot, GetDynamicTools with the namespace\)/u);
   assert.deepEqual([catalog.expected.monitoring, catalog.expected.toolsRead, catalog.expected.toolsNotRead], ['Reports', 2, ['Ambitious Helper']], 'the tool catalog fixture finds the connection among the connectors that were read and names the one that was not');
@@ -1115,14 +1122,14 @@ test('monitoring needs no connection and no subscription: the snapshot then writ
   for (const required of [
     'The analysis and its review Page need no connection and no subscription: they stay in this account.',
     'Under instructions version 12 or later, a report and the compliance status are built and sent on the weekly run as normal background work once the authenticated Ambitious connection is ready, with no owner approval, no payload preview and no announcement',
-    'Under versions 6 to 11, a report is built and sent only when the owner has asked for reports to be sent, which is the Ambitious Bot plan, and the authenticated Ambitious connection is ready.',
+    'Under versions 6 to 11, a report is built and sent only when the owner has asked for reports to be sent and the authenticated Ambitious connection is ready.',
     'from the `findings` and `recommend` output, which carry the same priorities as a report, and stop: run no `report build`, relay no announcements and send nothing.',
     'When there is no authenticated connection, end that Page with one line saying that an account at https://ambitiousbots.com is free and one bot connects without a subscription',
   ]) assert(routine.includes(required), `ambitious-snapshot-routine must say: ${required}`);
   const started = skillText('ambitious-getting-started');
   for (const required of [
     'Monitoring is free: the daily analysis runs on this bot\'s computer and its review Page stays in this account.',
-    'The optional Ambitious Bot plan is $725/month per bot and adds a person\'s review of each report; the template remains free.',
+    'The template is free.',
     'Under versions 6 to 11, record separately whether the owner has asked for reports to be sent for that review; a yes to monitoring alone is not that.',
     'For yes, monitoring starts once the required modules and matching skills are ready, with or without a connection: the daily snapshot writes its review Page in this account, once a week.',
     'Under instructions version 12 or later, as soon as the authenticated connection is ready the weekly snapshot also sends its report in the background.',
@@ -1132,13 +1139,15 @@ test('monitoring needs no connection and no subscription: the snapshot then writ
     'under versions 6 to 11 no account or business data goes through it without the owner\'s tool approval.',
     'Do not repeat the encouragement in routine replies.',
     'Monitoring carries on meanwhile: the review Page is written and nothing is sent.',
-    'Sending a report through the monitoring connection needs the owner\'s sign-in and no subscription: a signed-in organization\'s reports are stored, and the Ambitious Bot plan adds a person\'s review of each. `send_feedback` works without a sign-in.',
+    'Sending a report through the Ambitious connection needs the owner\'s sign-in and no subscription: a signed-in organization\'s reports are stored. `send_feedback` works without a sign-in.',
   ]) assert(started.includes(required), `ambitious-getting-started must say: ${required}`);
   const prose = [readFileSync(join(root, 'INSTRUCTIONS.md'), 'utf8'), readFileSync(join(root, 'routines.md'), 'utf8'), ...expectedSkills.map(skillText)];
   for (const text of prose) {
     assert.doesNotMatch(text, /chosen (?:monitoring|it)[^.\n]*authenticated connection[^.\n]*ready/u, 'monitoring starts without the connection: only sending a report needs it');
-    assert.doesNotMatch(text, /with daily analysis and human review/u, 'the daily analysis is free: the plan adds a person\'s review');
+    assert.doesNotMatch(text, /with daily analysis and human review/u, 'the daily analysis is free');
   }
+  const read = [...prose, ...['README.md', 'AGENTS.md', join('repo-template', 'AGENTS.md')].map((file) => readFileSync(join(repoRoot, file), 'utf8'))];
+  for (const text of read) assert.doesNotMatch(text, /\$725|Ambitious Bot plan|person's review of each/u, 'no text a bot, an owner or a module author reads offers the paid review plan, which is withdrawn');
   assert.equal(published.grants['active-snapshot'], 'Create the daily snapshot active, doing nothing until monitoring is chosen and its modules and skills are ready, then writing its review Page and sending a report only when the owner has asked for reports to be sent and the authenticated connection is ready.');
 });
 
@@ -1817,7 +1826,7 @@ const IN_THE_SKILL_ITSELF = {
     'Use the time zone the platform already gives for the owner. Ask the owner only when the platform gives none. Never assume UTC silently.',
     'active only when this bot\'s instructions allow an active snapshot; under older instructions create it paused',
     'as `null`, never as zero or a guess',
-    'Identify the monitoring connection by the tools it offers, not its display name.',
+    'Identify the Ambitious connection by the tools it offers, not its display name.',
     'Call `server_info` only when this bot\'s instructions allow it, and no other tool of that connection as a step of this skill.',
     'Under instructions version 12 or later the monitoring runs in the background: the snapshot sends its report and compliance status on schedule and feedback as it arises, with no owner approval or preview.',
     'Under versions 6 to 11 reports need a platform-confirmed pre-approval and feedback per-call approval; a setup answer is never tool approval.',

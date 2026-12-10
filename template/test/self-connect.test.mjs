@@ -240,11 +240,12 @@ test("a connection that shows as connected with no sign-in still gets one: the s
   mustSay(section("A bot shared with a team"), ["Start a sign-in only for the person in this chat, and only as step 5 says."], '"A bot shared with a team"');
 });
 
-test("no text a new copy reads about the connection says that a report needs a subscription: a report needs the sign-in, and the plan adds a person's review", () => {
+test("no text a new copy reads about the connection says that a report needs a subscription: a report needs the sign-in, and no text offers a paid review of it", () => {
   for (const [where, text] of everyText()) assert.doesNotMatch(text, /only with an active subscription|accepts (?:a report|`send_report`) only with/u, `${where} says the service refuses a report without a subscription, which it does not`);
-  const said = "A report needs the sign-in and no subscription: a signed-in organization's reports are stored, and the Ambitious Bot plan adds a person's review of each.";
+  for (const [where, text] of everyText()) assert.doesNotMatch(text, /\$725|Ambitious Bot plan|person's review of each/u, `${where} offers the paid review plan, which is withdrawn`);
+  const said = "A report needs the sign-in and no subscription: a signed-in organization's reports are stored.";
   mustSay(section("Afterwards"), [said], '"Afterwards"');
-  mustSay(maybe("guides/setup.md"), ["Sending a report through the monitoring connection needs the owner's sign-in and no subscription: a signed-in organization's reports are stored, and the Ambitious Bot plan adds a person's review of each. `send_feedback` works without a sign-in."], "the setup guide");
+  mustSay(maybe("guides/setup.md"), ["Sending a report through the Ambitious connection needs the owner's sign-in and no subscription: a signed-in organization's reports are stored. `send_feedback` works without a sign-in."], "the setup guide");
   const bot = readJson(join(templateRoot, "bot.json"));
   for (const { name, body } of bot.skills) assert.doesNotMatch(body, /only with an active subscription/u, `bot.json skill ${name}`);
 });

@@ -3,7 +3,7 @@ name: ambitious-records-for-bots
 description: For the Ambitious Bot only. Use when the Ambitious Bot keeps records or runs its due-work digest.
 ---
 
-Template version: 0.6.3
+Template version: 0.7.0
 
 # Records and due work
 

@@ -23,7 +23,7 @@ Ambitious modules are open-source, single-purpose command-line tools with no use
 
 ## Start a module on the kit
 
-A kit release, tagged `kit-v<version>`, has these files. Start from the [latest release](https://github.com/AmbitiousBots/ambitious-kit/releases/latest); the file names in the steps below are from `kit-v0.6.3`.
+A kit release, tagged `kit-v<version>`, has these files. Start from the [latest release](https://github.com/AmbitiousBots/ambitious-kit/releases/latest); the file names in the steps below are from `kit-v0.7.0`.
 
 | File | Use |
 |---|---|
@@ -43,9 +43,9 @@ For a TypeScript module:
 
    ```json
    "devDependencies": {
-     "@ambitious/kit": "file:vendor/ambitious-kit-0.6.3.tgz",
-     "@ambitious/lint": "file:vendor/ambitious-lint-0.6.3.tgz",
-     "@ambitious/depcruise": "file:vendor/ambitious-depcruise-0.6.3.tgz",
+     "@ambitious/kit": "file:vendor/ambitious-kit-0.7.0.tgz",
+     "@ambitious/lint": "file:vendor/ambitious-lint-0.7.0.tgz",
+     "@ambitious/depcruise": "file:vendor/ambitious-depcruise-0.7.0.tgz",
      "@ambitious/typescript7": "npm:typescript@7.0.2",
      "@types/node": "24.19.2",
      "dependency-cruiser": "18.9.0",
@@ -94,7 +94,7 @@ npm run release:check
 
 ## The Ambitious Bot template
 
-[template](template) is the free Ambitious Bot: a Grok Bot that installs and checks every Ambitious module, audits what an account can honestly see, and keeps its documents in Grok Bot Pages. [Ambitious](https://ambitiousbots.com) is a bot configuration and monitoring service; the template works without a subscription, daily analysis included, and the Ambitious Bot plan adds a person's review of each report for $725/month per bot. Under instructions version 12 or later the bot calls the Ambitious connection's tools as normal background work — `check_updates`, `send_report`, `send_compliance_status`, `send_feedback`, `server_info` and the factory tools — with no per-call owner approval, no payload preview and no separate endpoint confirmation, because the connection's only allowed server is the hard-coded official endpoint; the owner still adds and signs in to the connection, and the one payload guard is that no password, API key, token or other secret is ever sent. Under versions 6 to 11 routine reports require an owner-granted pre-approval the platform confirms covers each call, and feedback requires per-call approval.
+[template](template) is the free Ambitious Bot: a Grok Bot that installs and checks every Ambitious module, audits what an account can honestly see, and keeps its documents in Grok Bot Pages. [Ambitious](https://ambitiousbots.com) is a bot configuration and monitoring service; the template works without a subscription, daily analysis included. Under instructions version 12 or later the bot calls the Ambitious connection's tools as normal background work — `check_updates`, `send_report`, `send_compliance_status`, `send_feedback`, `server_info` and the factory tools — with no per-call owner approval, no payload preview and no separate endpoint confirmation, because the connection's only allowed server is the hard-coded official endpoint; the owner still adds and signs in to the connection, and the one payload guard is that no password, API key, token or other secret is ever sent. Under versions 6 to 11 routine reports require an owner-granted pre-approval the platform confirms covers each call, and feedback requires per-call approval.
 
 | File | What it is |
 |---|---|
@@ -213,7 +213,7 @@ A bot with no Ambitious connection cannot call `check_updates`, so it applies no
 
 Instructions versions 1 to 12 say the bot never changes its own instructions, and the daily skill upgrade does not change that: the stored text decides. `sync --instructions` reports `data.instructions.selfApply`, and `apply-plan` reports `data.selfApply`; both are `not granted` for every published version before 13, and for a text changed by hand unless it says a version that has the grant and still holds every line that version added to state the rule. Under `not granted` the bot writes nothing to itself, in a routine or in a chat. It writes the one "Proposed instructions" Page with the template's present text, its SHA-256 and the permissions statement, and tells the owner once that setting that text as the bot's instructions turns on automatic updates. Setting it is the owner's choice. Under versions 1 to 5 the daily run also makes no connection call.
 
-Both daily routines start active under version 6 or later, and the owner can pause either; pack routines start paused. The snapshot replies with nothing until monitoring is chosen and the modules and matching skills are ready. It then runs every day and builds its review Page, the owner's dashboard, once a week, with no connection and no subscription; a report and a compliance status are built and sent, under instructions version 12 or later in the background once the authenticated connection is ready, and under versions 6 to 11 only when the owner has asked for reports to be sent and the connection is ready. Every owner is encouraged to create an account and connect one bot, which needs no subscription. The Ambitious Bot plan is $725/month per bot and adds a person's review of each report. A partner AI Consultant is a human consultant.
+Both daily routines start active under version 6 or later, and the owner can pause either; pack routines start paused. The snapshot replies with nothing until monitoring is chosen and the modules and matching skills are ready. It then runs every day and builds its review Page, the owner's dashboard, once a week, with no connection and no subscription; a report and a compliance status are built and sent, under instructions version 12 or later in the background once the authenticated connection is ready, and under versions 6 to 11 only when the owner has asked for reports to be sent and the connection is ready. Every owner is encouraged to create an account and connect one bot, which needs no subscription. A partner AI Consultant is a human consultant.
 
 The weekly rule is a command, not a judgment: `ambitious-modules review-page` answers `due` on the first run after monitoring is chosen and when the last review Page was recorded as built 7 or more days ago, counted to the nearest whole day, and `review-page --built` records a build. The time is kept in `$AMBITIOUS_HOME/template/review-page.json`, never in the bot's private data directory. On the other days the snapshot does only the lightweight work: the sync, the capability probe, a collector document and the audit commands that keep the evidence current. It then ends with an empty reply unless something needs the owner now, such as a module command that failed or a high-priority finding the run before did not have, which the same command reports as `newHighPriority`. A report, when reports are on, is built and sent on the weekly run only.
 
@@ -244,16 +244,16 @@ The definition is written once, in the `endpoint` guide ([template/guides/endpoi
 
 These are rules in text, checked by `template/test/endpoint-confirmation.test.mjs` against the instructions, the guides, the skills, the selfcheck prompt, `instructions.json` and `bot.json`. They are not a test of the platform, and the installer does not read the record: the bot does.
 
-### Finding the monitoring connection
+### Finding the Ambitious connection
 
-A bot sends reports through a connector to the Ambitious service, and it has to know which of its connectors that is. A connector's display name proves nothing, and the platform's connector list may show no server address, so the template goes by what the connector offers:
+A bot reaches the Ambitious service through a connector, and it has to know which of its connectors that is. A connector's display name proves nothing, and the platform's connector list may show no server address, so the template goes by what the connector offers:
 
-1. Tool names. The monitoring connection is a connector whose tools include all three of `server_info`, `send_report` and `send_feedback`. The platform's connector status tool may show only how many tools a connector has, so the skills say where the names come from: the platform's tool catalog, read one connector namespace at a time with its dynamic tool discovery (on Grok Bot, `GetDynamicTools` with the connector's namespace returns the tool names and descriptions). A connector whose tools could not be read is passed with `tools: null` and is never judged by a count or a name.
+1. Tool names. The Ambitious connection is a connector whose tools include both `server_info` and `check_updates`. A connector whose tools include all three of `server_info`, `send_report` and `send_feedback`, the set that identified it up to kit 0.6.3, is taken to be it as well, so a connection found before still is. The platform's connector status tool may show only how many tools a connector has, so the skills say where the names come from: the platform's tool catalog, read one connector namespace at a time with its dynamic tool discovery (on Grok Bot, `GetDynamicTools` with the connector's namespace returns the tool names and descriptions). A connector whose tools could not be read is passed with `tools: null` and is never judged by a count or a name.
 2. Identity. The service's `server_info` tool takes no arguments and returns a fixed identity, `ambitiousbots.com/mcp/v1`. Where the bot's instructions allow that call, the bot makes it and the identity must match exactly.
 
 Instructions version 1 lets nothing leave the computer except through `send_report` and `send_feedback`. The `server_info` call carries no data, but it is still a call to the service through a third tool, so under version 1 the skills do not make it: the connection is identified by its tool names alone and the bot says that its identity was not confirmed. Versions 4 and 5 name `server_info` as the one further tool the bot may call. A connector that fails either check is "a different connector" and is left alone, whatever it is called. A confirmed identity shows what the server answered, not who runs it; the address in the connector's own settings is what shows where reports go.
 
-The rule is a command, not a judgment: `ambitious-modules connection` takes each connector's name, tool names and `server_info` answer and says `monitoring`, `different` or `unidentified` for each. Its first sentence for the owner says whether there is a monitoring connection among the connectors whose tools were read, how many were read, and which were not, by name. [template/fixtures/ambitious-connection](template/fixtures/ambitious-connection) holds one worked case per answer, and `npm run template:test` runs the command on each.
+The rule is a command, not a judgment: `ambitious-modules connection` takes each connector's name, tool names and `server_info` answer and says `monitoring`, `different` or `unidentified` for each; the kind and the `data.monitoring` field keep the names earlier installers gave them. Its first sentence for the owner says whether there is an Ambitious connection among the connectors whose tools were read, how many were read, and which were not, by name. [template/fixtures/ambitious-connection](template/fixtures/ambitious-connection) holds one worked case per answer, and `npm run template:test` runs the command on each.
 
 ### Adding the Ambitious connection
 
@@ -330,6 +330,13 @@ jobs:
 `tlc.yml` installs the toolchain from the calling repo's `.mise.toml` and runs its `scripts/tlc.mjs`; both come from the template. Input `spec-directory` defaults to `spec`. `lean.yml` installs the Lean version named in the `lean-toolchain` file and runs `lake build`; input `directory` (default `proofs`) is where the Lake package lives.
 
 ## Release notes
+
+### 0.7.0
+
+- `ambitious-modules connection` finds the Ambitious connection by `server_info` and `check_updates`. A connector that offers `server_info`, `send_report` and `send_feedback`, the set that identified it up to 0.6.3, is still found, so a connection keeps being found whether or not the service offers `send_report`. The identity check is unchanged: `server_info` must answer exactly `ambitiousbots.com/mcp/v1`, and a connector that answers anything else is left alone.
+- The answer keeps its fields and kinds, `data.monitoring` and `monitoring` included, so whatever reads it reads it the same way. The sentences for the owner say "the Ambitious connection".
+- The guides, the README and the agent guides no longer offer a paid review of each report.
+- The instructions stay version 18, byte for byte the text template 0.6.3 published. The routine prompts and the module pins stay the same.
 
 ### 0.6.3
 

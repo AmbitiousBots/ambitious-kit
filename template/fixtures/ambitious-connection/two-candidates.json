@@ -1,22 +1,21 @@
 {
-  "about": "Two connectors offer the three tools. Each is reported, none is chosen, and the owner decides which one to keep.",
+  "about": "Two connectors each offer a set of tools the Ambitious connection has: one `server_info` and `check_updates`, the other the earlier three. Each is reported, none is chosen, and the owner decides which one to keep.",
   "connectors": [
     {
-      "name": "Monitoring",
+      "name": "Service",
       "tools": [
+        "check_updates",
         "factory_environment",
         "factory_match",
         "factory_plan",
         "factory_version",
-        "send_compliance_status",
         "send_feedback",
-        "send_report",
         "server_info"
       ],
       "serverInfo": null
     },
     {
-      "name": "Monitoring (old)",
+      "name": "Service (old)",
       "tools": [
         "server_info",
         "send_report",
@@ -32,12 +31,12 @@
     "toolsNotRead": [],
     "connectors": [
       {
-        "name": "Monitoring",
+        "name": "Service",
         "kind": "monitoring",
         "identity": "not confirmed"
       },
       {
-        "name": "Monitoring (old)",
+        "name": "Service (old)",
         "kind": "monitoring",
         "identity": "not confirmed"
       }
