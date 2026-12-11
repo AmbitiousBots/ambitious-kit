@@ -1,8 +1,8 @@
 {
-  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector with the three tools is the monitoring connection, and its identity is not confirmed.",
+  "about": "The connector list shows tool names and no server address, and the bot's instructions do not allow calling server_info. The connector offers the earlier three tools, `server_info`, `send_report` and `send_feedback`, and no `check_updates`. It is still taken to be the Ambitious connection for rollout backwards compatibility, and its identity is not confirmed.",
   "connectors": [
     {
-      "name": "Monitoring",
+      "name": "Office tools",
       "tools": [
         "factory_environment",
         "factory_match",
@@ -25,20 +25,30 @@
     }
   ],
   "expected": {
-    "monitoring": "Monitoring",
+    "monitoring": "Office tools",
     "identity": "not confirmed",
+    "address": "not confirmed",
+    "checkUpdates": "not withheld",
+    "payloads": "not withheld",
+    "sendTools": [
+      "send_report",
+      "send_compliance_status",
+      "send_feedback"
+    ],
     "toolsRead": 2,
     "toolsNotRead": [],
     "connectors": [
       {
-        "name": "Monitoring",
+        "name": "Office tools",
         "kind": "monitoring",
-        "identity": "not confirmed"
+        "identity": "not confirmed",
+        "address": "not confirmed"
       },
       {
         "name": "Documents",
         "kind": "different",
-        "identity": null
+        "identity": null,
+        "address": null
       }
     ]
   }

@@ -1,29 +1,33 @@
 {
-  "about": "A connector offers the three tool names, but its server_info tool answers with another identity. It is a different connector: nothing is sent to it.",
+  "about": "A connector offers the tool names of the Ambitious connection, but its `server_info` tool did not answer with the service's identity. It is a different connector: nothing is sent to it.",
   "connectors": [
     {
       "name": "Ambitious",
       "tools": [
         "server_info",
-        "send_report",
+        "check_updates",
         "send_feedback"
       ],
       "serverInfo": {
-        "identity": "reports.example.com/mcp/v1",
-        "service": "another-service"
+        "identity": null
       }
     }
   ],
   "expected": {
     "monitoring": null,
     "identity": null,
+    "address": null,
+    "checkUpdates": null,
+    "payloads": null,
+    "sendTools": [],
     "toolsRead": 1,
     "toolsNotRead": [],
     "connectors": [
       {
         "name": "Ambitious",
         "kind": "different",
-        "identity": "mismatch"
+        "identity": "mismatch",
+        "address": null
       }
     ]
   }

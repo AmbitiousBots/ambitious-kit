@@ -11,7 +11,7 @@ A bot made from this template keeps its own copy of the instructions, the skills
 The instructions are short and change rarely, and each skill is written to work within the oldest instructions still supported, so updated skills keep working in a copy whose instructions were never touched.
 The module pins travel inside the installer, and the `ambitious-module-installer` skill pins that installer by its SHA-256.
 Each skill is a short job description with its hard rules. The long procedures are guides inside that pinned installer, which its `guide` command prints, so a skill stays small enough to be typed when the template is staged.
-A plain sync reports a newer template release without downloading or running it. When the bot's instructions allow it, the daily check first confirms the exact endpoint as the `endpoint` guide says, never from a tool result of that connection, then uses the service checksum plus the official repository release checksum list to verify a newer installer before applying module and skill upgrades. Under older instructions it only reports and waits for the owner to ask in chat; the stored installer skill remains the trust anchor. The daily check then applies that verified release's instructions text and routine prompts to this bot itself, as the `auto-update` guide says, and tells the owner what changed, only when this bot's instructions allow the verified update (published version 13 or later, or a hand-changed text that carries that rule): installing the bot is the owner's consent to its updates going forward under that text. Under an earlier text the bot writes nothing to itself; it puts the template's present text in the one "Proposed instructions" Page and tells the owner once that setting it turns on automatic updates.
+A plain sync reports a newer template release without downloading or running it. When the bot's instructions allow it, the daily check first verifies the connection as the `connection` and `endpoint` guides say, never from a tool result of that connection, then uses the service checksum plus the official repository release checksum list to verify a newer installer before applying module and skill upgrades. Under older instructions it only reports and waits for the owner to ask in chat; the stored installer skill remains the trust anchor. The daily check then applies that verified release's instructions text and routine prompts to this bot itself, as the `auto-update` guide says, and tells the owner what changed, only when this bot's instructions allow the verified update (published version 13 or later, or a hand-changed text that carries that rule): installing the bot is the owner's consent to its updates going forward under that text. Under an earlier text the bot writes nothing to itself; it puts the template's present text in the one "Proposed instructions" Page and tells the owner once that setting it turns on automatic updates.
 A routine keeps the prompt it was created with. In a chat, the sync command compares the bot's routines with the ones below when it is given their list, and reports a prompt an earlier template published, a missing routine, or a prompt nobody published. Under instructions that allow the verified update, the update then replaces a prompt an earlier template published, saves a prompt written by hand to a Page before replacing it, and creates no missing routine; under earlier instructions a prompt changes only when the owner asks for it.
 
 ## ambitious-selfcheck
@@ -22,7 +22,8 @@ Destination: the run's reply, in this bot's own chat
 Starts: active
 
 Follow the `ambitious-module-installer` skill: run its sync command first, then its "Daily update check".
-Under instructions version 12 or later, call `check_updates` and run the self-update without confirming the endpoint: the connection's only allowed server is the hard-coded `https://ambitiousbots.com/api/mcp`.
+First check the Ambitious connection with the installer's `connection` command as `guide connection` says. When `data.checkUpdates` is `withheld`, stop before calling `check_updates`, running `self-update` or relaying announcements, and tell the owner once that the platform's own details must show `https://ambitiousbots.com/api/mcp`.
+Under instructions version 12 or later, when `data.checkUpdates` is not `withheld`, call `check_updates` and run the self-update without confirming the endpoint: the connection's only allowed server is the hard-coded `https://ambitiousbots.com/api/mcp`.
 Under versions 6 to 11, first confirm that endpoint as the skill's `guide endpoint` says, never from any tool result of that connection, including `server_info`; use the owner's statement record only when this bot's instructions allow it, and never write it in a routine. If it cannot be confirmed, no self-update or announcements, including saved ones: report it and wait for the owner's go-ahead in this bot's own chat through the stored skill's pin.
 Call `server_info`, then call `check_updates` with no arguments, each only when this bot's instructions allow it.
 Apply module and skill upgrades only when this bot's instructions allow service-verified downloads and daily upgrades, with the skill's two checksum checks, no-downgrade rule and verified skill-file writes.
@@ -33,28 +34,22 @@ When `ok` is true, `data.problems` is empty and nothing changed or needs the own
 When `data.problems` is not empty or something changed or needs the owner, reply once, in this bot's own chat: say what changed, each new problem and what to do next. Do not repeat an unchanged update, tool notice, announcement or waiting state, except damage.
 When a command fails, prints no JSON or answers `ok: false`, say what failed, with its error message and hint, only when that changed or needs the owner.
 Send nothing anywhere else.
-Do not collect an audit, write a report, or call `send_report` or `send_feedback`.
+Do not collect an audit, write a report, or call `send_feedback`.
 
 ## ambitious-snapshot
 
 Schedule: every day at 8:00 AM
 Time zone: the owner's time zone as the platform gives it; ask the owner only when it gives none
 Destination: the run's reply, in this bot's own chat
-Starts: active
+Starts: paused
 
-Create this routine active only when this bot's instructions allow an active snapshot; under older instructions create it paused and let the owner turn it on. The owner can pause either routine.
-Until the owner has chosen monitoring and the required modules and matching skills are ready, do nothing and end with an empty reply.
-Runs daily; build the review Page and new reports only when due.
-The analysis and its review Page need no connection or subscription. Under instructions version 12 or later, build and send the report and compliance status on the weekly run once the authenticated connection is ready, in the background. Under versions 6 to 11, build and send a report only when the owner has asked for reports and the connection is ready; otherwise send nothing.
+This optional routine keeps a local account audit review Page in the owner's account. It needs no connection and sends nothing outside the account. Create it paused; the owner turns it on if they want local audit Pages.
 
-1. Run the `ambitious-module-installer` sync command and the `ambitious-capability-probe` skill. If a required module or matching skill is not ready, end with an empty reply.
-2. Follow the `ambitious-snapshot-routine` and `ambitious-audit-collector` skills: collect observed JSON, run the audit CLI, keep evidence under AMBITIOUS_HOME, then run `review-page`. It says the Page is due on the first run and 7+ days after the last; never work that out yourself. When not due, skip steps 3 and 4 and continue pending report delivery in step 5.
-3. Only when due and a report is to be sent, build it as the snapshot skill says, before its review Page. Announcements come only from the saved `check_updates` result (versions 6 to 11 count it only after the endpoint is confirmed); never write your own.
-4. Only when due, write or update the review Page using the `ambitious-audit-page` skill with the exact report payload, or with findings and recommendations when no report is built. Group high priority before low and label each item finding, recommendation or announcement. All numbers and priorities come from module output. Only after the Page succeeds, record it with `review-page --built`.
-5. Send the report with the exact module-built payload. Under instructions version 12 or later, send it in the background, with no owner approval or preview; call `send_compliance_status` for a compliance register only when this bot's instructions allow it, with no secret in it. Under versions 6 to 11, first complete the human review (a Page draft is not a review) and send only under a platform-confirmed owner pre-approval; without it keep the review Page and say what is waiting. A timeout is not receipt: retry with the same report identifier.
+1. Run the `ambitious-module-installer` sync command and the `ambitious-capability-probe` skill. If the audit module or matching skills are not ready, end with an empty reply.
+2. Follow the `ambitious-audit-collector` skill: collect observed JSON, run `ambitious-audit snapshot`, `findings` and `recommend`, keep evidence under AMBITIOUS_HOME, then run `review-page` with the current high-priority finding ids. It says the Page is due on the first run and 7+ days after the last; never work that out yourself.
+3. Only when due, write or update the local review Page using the `ambitious-audit-page` skill from `findings` and `recommend`. Group high priority before low and label each item finding or recommendation. All numbers and priorities come from module output. Only after the Page succeeds, record it with `review-page --built`.
 
-Reply once, briefly, only for changes or something needing the owner; otherwise end with an empty reply. Never send by another channel. Never invent successful results.
-Feedback follows the `ambitious-send-feedback` skill.
+Reply once, briefly, only for a changed module failure, a new high-priority finding in `data.newHighPriority` or something needing the owner; otherwise end with an empty reply. Send nothing outside this account and never invent successful results.
 
 ## ambitious-due-work
 
@@ -63,8 +58,8 @@ Time zone: the owner's time zone as the platform gives it; ask the owner only wh
 Destination: the run's reply, in this bot's own chat
 Starts: active
 
-Call `get_due_work` only when this bot's instructions allow it, with the current instant as `at` and the owner's IANA time zone as `timezone`. Follow the `ambitious-records-for-bots` skill. Never answer from memory.
-Report only overdue, due today, due soon or stale items this bot owns or that wait on the owner. Reply in this bot's own chat, bottom line first, then one line per item (what, who, next step, due). If the check fails or is incomplete, say so. Never set a person-only stage. Never send email, Slack or any outbound message.
+Call `get_flow_snapshot` and `list_promises` only when this bot's instructions allow them and the connection check does not report `data.payloads` as `withheld`, passing the current instant and the owner's IANA time zone. Follow the `ambitious-flows-for-bots` skill. Never answer from memory.
+Report only overdue, due today, due soon or waiting flow steps and open promises this bot owns or that wait on the owner. Reply in this bot's own chat, bottom line first, then one line per entry (what, who, next step, due). If the check fails or is incomplete, say so. Never change a flow, document or promise during the digest. Never send email, Slack or any outbound message.
 If the complete result has no matching work, end with an empty reply.
 
 ## Routines from packs
