@@ -43,13 +43,13 @@ Keep this inventory locally under `AMBITIOUS_HOME`, never under `/home/box/agent
 Record usage in the unit the platform reports, credits, percentages or shares of all bot usage in a period, and do not convert one into another. The `ambitious-audit-collector` skill says how to ask for a usage report by bot and how to write it down.
 Keep tool identifiers and short evidence references so the collector can trace claims. Do not copy full transcripts, secrets, or private backing data into evidence.
 
-## The monitoring connection in the probe
+## The Ambitious connection in the probe
 
-Find the monitoring connection as the `connection` guide says, then:
+Find the Ambitious connection as the `connection` guide says, then:
 
-Record it in the local inventory as present and signed in, present and needing a sign-in, or absent, and whether its identity was confirmed or not confirmed.
-When a connector is `unidentified`, its tools were not read. Record what the first line of `data.tellOwner` says: whether there is a monitoring connection among the connectors whose tools were read, how many were read, and which were not. Do not go by the name.
-The probe only reads these names; it does not call `send_report` or `send_feedback`.
+Record it in the local inventory as present and signed in, present and needing a sign-in, or absent, and whether its identity and address were confirmed or not confirmed.
+When a connector is `unidentified`, its tools were not read. Record what the first line of `data.tellOwner` says: whether there is an Ambitious connection among the connectors whose tools were read, how many were read, and which were not. Do not go by the name.
+The probe only reads these names; it does not call `send_feedback` or any send tool.
 
 ## Write the audit visibility array
 
@@ -74,7 +74,7 @@ When some information is visible but coverage is incomplete, describe both the v
 Do not encode unknown as zero, omit a signal, or infer visibility from the role.
 The last five signals each cover a group of collector values. When any value of the group is `null`, or the role is `unknown`, that signal's `seen` must be false; the module refuses a document where it is not.
 A capability with no signal in the schema stays a gap in the local inventory; do not invent wire signals or relabel it as `auditLog`.
-Carry every gap into the next due audit Page and report review. Do not claim the report covers information the collector cannot represent.
+Carry every gap into the next due local audit Page. Do not claim the audit covers information the collector cannot represent.
 
 ## Fixture scenarios
 

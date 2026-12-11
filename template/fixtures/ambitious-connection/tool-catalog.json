@@ -1,16 +1,15 @@
 {
-  "about": "The connector status tool shows only a count of tools for each connector, so the names were read from the platform's tool catalog, one connector namespace at a time (on Grok Bot, GetDynamicTools with the namespace), which returns each tool's name and description. Only the names are passed on. One namespace could not be read. The monitoring connection is found among the two connectors whose tools were read, and the third is named as not read.",
+  "about": "The connector status tool shows only a count of tools for each connector, so the names were read from the platform's tool catalog, one connector namespace at a time (on Grok Bot, GetDynamicTools with the namespace), which returns each tool's name and description. Only the names are passed on. One namespace could not be read. The Ambitious connection is found among the two connectors whose tools were read, and the third is named as not read. Because no address was shown, sends, updates and organization payloads stay withheld.",
   "connectors": [
     {
-      "name": "Reports",
+      "name": "Workspace",
       "tools": [
+        "check_updates",
         "factory_environment",
         "factory_match",
         "factory_plan",
         "factory_version",
-        "send_compliance_status",
         "send_feedback",
-        "send_report",
         "server_info"
       ],
       "serverInfo": null
@@ -30,27 +29,34 @@
     }
   ],
   "expected": {
-    "monitoring": "Reports",
+    "monitoring": "Workspace",
     "identity": "not confirmed",
+    "address": "not confirmed",
+    "checkUpdates": "withheld",
+    "payloads": "withheld",
+    "sendTools": [],
     "toolsRead": 2,
     "toolsNotRead": [
       "Ambitious Helper"
     ],
     "connectors": [
       {
-        "name": "Reports",
+        "name": "Workspace",
         "kind": "monitoring",
-        "identity": "not confirmed"
+        "identity": "not confirmed",
+        "address": "not confirmed"
       },
       {
         "name": "Calendar",
         "kind": "different",
-        "identity": null
+        "identity": null,
+        "address": null
       },
       {
         "name": "Ambitious Helper",
         "kind": "unidentified",
-        "identity": null
+        "identity": null,
+        "address": null
       }
     ]
   }

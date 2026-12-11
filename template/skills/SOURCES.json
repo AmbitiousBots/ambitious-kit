@@ -14,12 +14,6 @@
       "commit": "ed033081b5b38f3e567c6e057064a2ff72f20eec"
     },
     {
-      "skill": "ambitious-snapshot-routine",
-      "repository": "AmbitiousBots/ambitious-audit",
-      "tag": "audit-v0.4.1",
-      "commit": "ed033081b5b38f3e567c6e057064a2ff72f20eec"
-    },
-    {
       "skill": "ambitious-send-feedback",
       "repository": "AmbitiousBots/ambitious-audit",
       "tag": "audit-v0.4.1",

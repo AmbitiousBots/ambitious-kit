@@ -1,0 +1,17 @@
+{
+  "about": "The connector has `server_info` and `check_updates`, its identity is the service's, and the platform's own connection details show exactly the address of the Ambitious service, written as `\"official\"`. Its updates, sends and organization payloads are not withheld.",
+  "connectors": [
+    { "name": "Ambitious", "tools": ["check_updates", "get_flow_snapshot", "send_feedback", "server_info"], "serverInfo": { "identity": "ambitiousbots.com/mcp/v1" }, "address": "official" }
+  ],
+  "expected": {
+    "monitoring": "Ambitious",
+    "identity": "confirmed",
+    "address": "confirmed",
+    "checkUpdates": "not withheld",
+    "payloads": "not withheld",
+    "sendTools": ["send_feedback"],
+    "toolsRead": 1,
+    "toolsNotRead": [],
+    "connectors": [{ "name": "Ambitious", "kind": "monitoring", "identity": "confirmed", "address": "confirmed" }]
+  }
+}

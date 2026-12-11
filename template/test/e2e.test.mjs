@@ -7,8 +7,10 @@ import test from 'node:test';
 import { lineDiff } from '../../packages/kit/src/domain/instructions.ts';
 import { buildInstaller, gh, ghSignedIn, guideText, installer, lock, NO_GH, readJson, releaseOf, repoRoot, sha256, skillProse, sync, templateRoot } from './support.mjs';
 
-const PRESENT_GRANTS = ['background-tools', 'compliance-status-tool', 'verified-self-apply', 'feedback-queue-tools', 'fact-tools', 'recipe-tools', 'get-definition-tool', 'item-read-tools', 'item-write-tool'];
-const PRESENT_VERSION = 18;
+const PRESENT_GRANTS = ['verified-self-apply', 'feedback-queue-tools', 'background-service-tools', 'docs-tools', 'flows-tools', 'promise-tools'];
+const PRESENT_VERSION = 19;
+const WITHDRAWN_SINCE_V6 = ['report-tool', 'active-snapshot'];
+const WITHDRAWN_SINCE_V12 = ['report-tool', 'active-snapshot', 'background-tools', 'compliance-status-tool'];
 const presentInstructions = () => readFileSync(join(templateRoot, 'INSTRUCTIONS.md'), 'utf8');
 const olderInstructions = (n) => readFileSync(join(templateRoot, 'instructions', `${n}.md`), 'utf8');
 
@@ -179,7 +181,7 @@ test('the installer places the template fixtures where the skills point, and dec
   assert.match(edited.tellOwner[0], /its text differs/u);
 });
 
-test('a bot on template 0.4.10, with its version 13 instructions, its stored skills and its routine prompts, reaches this template by itself: the sync reports version 18 with the six grants it adds and says the bot may apply it, every skill is updated and the five work skills no longer send the bot to a module, apply-plan plans the published text, and the routine prompts are left as they are', (t) => {
+test('a bot on template 0.4.10, with its version 13 instructions, its stored skills and its routine prompts, reaches this template by itself: the sync reports version 19 with its Docs, Flows and promises grants and says the bot may apply it, every skill is updated or created, and apply-plan plans the published text and updated routine prompts', (t) => {
   const tagged = spawnSync('git', ['show', 'kit-v0.4.10:template/bot.json'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (tagged.status !== 0) {
     t.skip('Skipped: this checkout does not have the tag kit-v0.4.10, so the upgrade was not run from that release\'s own skills and prompts. Fetch the tags to run it.');
@@ -192,8 +194,8 @@ test('a bot on template 0.4.10, with its version 13 instructions, its stored ski
   writeFileSync(emptyLock, '[]\n');
   const before = JSON.parse(tagged.stdout);
   const bot = readJson(join(templateRoot, 'bot.json'));
-  const serviceSkills = ['ambitious-compliance-for-bots', 'ambitious-contracts-for-bots', 'ambitious-records-for-bots', 'ambitious-tasks-for-bots', 'ambitious-tasks-page'];
-  const newGrants = ['feedback-queue-tools', 'fact-tools', 'recipe-tools', 'get-definition-tool', 'item-read-tools', 'item-write-tool'];
+  const serviceSkills = ['ambitious-docs-for-bots', 'ambitious-flows-for-bots', 'ambitious-flows-page'];
+  const newGrants = ['feedback-queue-tools', 'background-service-tools', 'docs-tools', 'flows-tools', 'promise-tools'];
   assert.deepEqual([before.version, before.instructions], ['0.4.10', olderInstructions(13)], 'template 0.4.10 published the version 13 text that is kept as instructions/13.md');
   const current = join(home, 'current-instructions.md');
   const routines = join(home, 'current-routines.json');
@@ -204,41 +206,42 @@ test('a bot on template 0.4.10, with its version 13 instructions, its stored ski
   const { envelope } = sync(home, ['--lock', emptyLock, '--instructions', current, '--routines', routines]);
   const { instructions } = envelope.data;
   assert.deepEqual([instructions.state, instructions.current, instructions.template, instructions.match, instructions.selfApply, instructions.upgradeOn], ['out-of-date', 13, PRESENT_VERSION, 'exact', 'granted', 'any request'], 'the stored version 13 text lets the bot apply the verified release itself');
-  assert.deepEqual([instructions.permissions.added.map(({ grant }) => grant), instructions.permissions.removed], [newGrants, []], 'version 18 adds the six grants to version 13 and takes nothing away from it');
+  assert.deepEqual([instructions.permissions.added.map(({ grant }) => grant), instructions.permissions.removed.map(({ grant }) => grant)], [newGrants, WITHDRAWN_SINCE_V12], 'version 19 adds the Docs, Flows, promises and background-service grants and withdraws the retired monitoring grants');
   for (const { permission, reason } of instructions.permissions.added) assert(permission.length > 0 && reason.length > 0, 'each added permission is stated in plain words with its reason');
-  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [...before.routines.map(({ name }) => [name, null]), ['ambitious-due-work', 'routine-missing']], 'the prompts template 0.4.10 published are the present ones, so no routine is touched');
+  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [['ambitious-selfcheck', 'routine-prompt-out-of-date'], ['ambitious-snapshot', 'routine-prompt-out-of-date'], ['ambitious-due-work', 'routine-missing']], 'earlier routine prompts are flagged out-of-date and the missing digest is reported');
 
   const offers = bot.skills.map(({ name, body }) => ({ name, stored: before.skills.find((skill) => skill.name === name)?.body ?? null, candidate: body }));
   const file = join(work, 'skills.json');
   writeFileSync(file, JSON.stringify(offers));
   const decided = JSON.parse(spawnSync(process.execPath, [installer, 'skills', '--json', '--in', file], { encoding: 'utf8', env: { ...process.env, AMBITIOUS_HOME: home } }).stdout);
   assert.equal(decided.ok, true);
-  assert.deepEqual(Object.fromEntries(decided.data.skills.map(({ name, action }) => [name, action])), Object.fromEntries(bot.skills.map(({ name }) => [name, 'update'])), 'every stored 0.4.10 skill is replaced by this template\'s');
+  assert.deepEqual(Object.fromEntries(decided.data.skills.map(({ name, action }) => [name, action])), Object.fromEntries(bot.skills.map(({ name }) => [name, serviceSkills.includes(name) ? 'create' : 'update'])), 'every existing 0.4.10 skill is updated and the three Docs/Flows skills are created');
   assert.deepEqual(decided.data.tellOwner, []);
   for (const name of serviceSkills) {
-    const [stored, present] = [before.skills.find((skill) => skill.name === name).body, bot.skills.find((skill) => skill.name === name).body];
-    assert.match(stored, /ambitious-(?:records|tasks|contracts|compliance)`|tasks module/u, `${name} of template 0.4.10 worked through a module on the bot's computer`);
+    const present = bot.skills.find((skill) => skill.name === name).body;
     assert.doesNotMatch(present, /`ambitious-(?:records|tasks|contracts|compliance)`|installed `ambitious-[a-z]+` binary/u, `${name} no longer sends the bot to a module`);
-    assert.match(present, /only when this bot's instructions allow them \(version 15 or later\); otherwise call none and tell the owner\./u, `${name} calls the service's tools only under instructions that allow them`);
+    assert.match(present, /only when this bot's instructions allow them \(version 19 or later\); otherwise call none and tell the owner\./u, `${name} calls the service's tools only under instructions that allow them`);
   }
 
   const published = join(work, 'published-instructions.md');
   writeFileSync(published, presentInstructions());
-  const plan = (ours) => {
+  const plan = (ours, currentRoutines = routines) => {
     writeFileSync(current, ours);
-    return JSON.parse(spawnSync(process.execPath, [installer, 'apply-plan', '--current', current, '--published', published, '--published-sha256', sha256(presentInstructions()), '--routines', routines, '--json'], { encoding: 'utf8', env: { ...process.env, AMBITIOUS_HOME: home } }).stdout);
+    return JSON.parse(spawnSync(process.execPath, [installer, 'apply-plan', '--current', current, '--published', published, '--published-sha256', sha256(presentInstructions()), '--routines', currentRoutines, '--json'], { encoding: 'utf8', env: { ...process.env, AMBITIOUS_HOME: home } }).stdout);
   };
   const planned = plan(before.instructions);
   assert.equal(planned.ok, true, JSON.stringify(planned.errors));
-  assert.deepEqual([planned.data.action, planned.data.selfApply, planned.data.instructions.planned.source, planned.data.instructions.planned.text, planned.data.previous.archiveFirst], ['apply', 'granted', 'published', presentInstructions(), false], 'the bot writes the published version 18 text to itself, with nothing to archive first');
+  assert.deepEqual([planned.data.action, planned.data.selfApply, planned.data.instructions.planned.source, planned.data.instructions.planned.text, planned.data.previous.archiveFirst], ['apply', 'granted', 'published', presentInstructions(), false], 'the bot writes the published version 19 text to itself, with nothing to archive first');
   assert.deepEqual(planned.data.permissions.added.map(({ grant }) => grant), newGrants);
   assert.deepEqual(planned.data.write.instructions, { tool: 'UpdateProfile', field: 'description', target: 'this bot only' });
-  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [...before.routines.map(({ name }) => [name, 'no-change']), ['ambitious-due-work', 'no-change']], 'no routine prompt is replaced');
-  const settled = plan(planned.data.instructions.planned.text);
+  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [['ambitious-selfcheck', 'apply'], ['ambitious-snapshot', 'apply'], ['ambitious-due-work', 'no-change']], 'earlier published prompts are replaced and the missing digest is left to the owner');
+  const updatedRoutines = join(home, 'updated-routines.json');
+  writeFileSync(updatedRoutines, JSON.stringify(bot.routines.filter(({ name }) => name !== 'ambitious-due-work').map(({ name, schedule, prompt }) => ({ name, schedule, prompt }))));
+  const settled = plan(planned.data.instructions.planned.text, updatedRoutines);
   assert.deepEqual([settled.data.action, settled.data.instructions.planned], ['no-change', null], 'once applied, the next daily run plans nothing');
 });
 
-test('a bot on template 0.5.0, with its version 14 instructions and its stored skills, reaches this template by itself: the sync reports version 18, which adds the fact, recipe, definition lookup and item grants and takes away the two grants of the earlier stores and the workflow-tools grant, the bot may apply it, every skill is updated, and the five work skills name none of the earlier tools and hold no propose-then-confirm rule', (t) => {
+test('a bot on template 0.5.0, with its version 14 instructions and its stored skills, reaches this template by itself: the sync reports version 19, adds the Docs, Flows, promises and background-service grants, withdraws the retired grants, updates or creates every skill, and names none of the retired tools', (t) => {
   const tagged = spawnSync('git', ['show', 'kit-v0.5.0:template/bot.json'], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (tagged.status !== 0) {
     t.skip('Skipped: this checkout does not have the tag kit-v0.5.0, so the upgrade was not run from that release\'s own skills and prompts. Fetch the tags to run it.');
@@ -251,14 +254,14 @@ test('a bot on template 0.5.0, with its version 14 instructions and its stored s
   writeFileSync(emptyLock, '[]\n');
   const before = JSON.parse(tagged.stdout);
   const bot = readJson(join(templateRoot, 'bot.json'));
-  const serviceSkills = ['ambitious-compliance-for-bots', 'ambitious-contracts-for-bots', 'ambitious-records-for-bots', 'ambitious-tasks-for-bots', 'ambitious-tasks-page'];
-  const EARLIER_TOOLS = /\b(?:ingest_document|propose_facts|list_proposals|get_proposal|explain_facts|search_documents|list_documents|define_record_type|list_record_types|create_record|update_record|move_record|get_record|query_records|record_history|evaluate_workflow|list_evaluations|get_evaluation|propose_commitment|bind_commitments|whats_due|complete_obligation|get_commitment|list_commitments)\b/u;
+  const serviceSkills = ['ambitious-docs-for-bots', 'ambitious-flows-for-bots', 'ambitious-flows-page'];
+  const EARLIER_TOOLS = /\b(?:ingest_document|propose_facts|list_proposals|get_proposal|explain_facts|define_record_type|list_record_types|create_record|update_record|move_record|get_record|query_records|record_history|evaluate_workflow|list_evaluations|get_evaluation|propose_commitment|bind_commitments|whats_due|complete_obligation|get_commitment|list_commitments|upsert_item|list_items|get_due_work|send_report|send_compliance_status)\b/u;
   assert.deepEqual([before.version, before.instructions], ['0.5.0', olderInstructions(14)], 'template 0.5.0 published the version 14 text that is kept as instructions/14.md');
   assert.match(before.instructions, EARLIER_TOOLS, 'version 14 named the tools of the earlier stores');
-  assert.doesNotMatch(presentInstructions(), EARLIER_TOOLS, 'version 18 names none of them');
-  assert.doesNotMatch(presentInstructions(), /You propose|people confirm|confirms or rejects a proposal/u, 'version 18 holds no propose-then-confirm rule');
-  assert.match(presentInstructions(), /A fact is usable as soon as you write it\./u);
-  assert.match(presentInstructions(), /only a signed-in member of the owner's organization marks a fact verified, activates a recipe that waits for a person, or answers a step that waits for a person/u);
+  assert.doesNotMatch(presentInstructions(), EARLIER_TOOLS, 'version 19 names none of them');
+  assert.doesNotMatch(presentInstructions(), /You propose|people confirm|confirms or rejects a proposal/u, 'version 19 holds no propose-then-confirm rule');
+  assert.match(presentInstructions(), /every write records who made it, how and why in change history, and no person verification is needed for a fact or flow to take effect\./u);
+  assert.match(presentInstructions(), /Explicit human approval steps inside a flow still wait for a signed-in member of the owner's organization, and no tool answers one/u);
   const current = join(home, 'current-instructions.md');
   const routines = join(home, 'current-routines.json');
   mkdirSync(home, { recursive: true });
@@ -268,37 +271,38 @@ test('a bot on template 0.5.0, with its version 14 instructions and its stored s
   const { envelope } = sync(home, ['--lock', emptyLock, '--instructions', current, '--routines', routines]);
   const { instructions } = envelope.data;
   assert.deepEqual([instructions.state, instructions.current, instructions.template, instructions.match, instructions.selfApply, instructions.upgradeOn], ['out-of-date', 14, PRESENT_VERSION, 'exact', 'granted', 'any request'], 'the stored version 14 text lets the bot apply the verified release itself');
-  assert.deepEqual([instructions.permissions.added.map(({ grant }) => grant), instructions.permissions.removed.map(({ grant }) => grant)], [['fact-tools', 'recipe-tools', 'get-definition-tool', 'item-read-tools', 'item-write-tool'], ['record-tools', 'commitment-tools', 'workflow-tools']], 'version 18 adds the fact, recipe, definition lookup and item grants and takes away the two grants of the earlier stores and the workflow-tools grant');
+  assert.deepEqual([instructions.permissions.added.map(({ grant }) => grant), instructions.permissions.removed.map(({ grant }) => grant)], [['background-service-tools', 'docs-tools', 'flows-tools', 'promise-tools'], [...WITHDRAWN_SINCE_V12, 'record-tools', 'commitment-tools', 'workflow-tools']], 'version 19 adds the v19 grants and withdraws the retired grants');
   for (const { permission, reason } of instructions.permissions.added) assert(permission.length > 0 && reason.length > 0, 'each added permission is stated in plain words with its reason');
-  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [...before.routines.map(({ name }) => [name, null]), ['ambitious-due-work', 'routine-missing']], 'the prompts template 0.5.0 published are the present ones, so no routine is touched');
+  assert.deepEqual(envelope.data.routines.routines.map(({ name, problem }) => [name, problem]), [['ambitious-selfcheck', 'routine-prompt-out-of-date'], ['ambitious-snapshot', 'routine-prompt-out-of-date'], ['ambitious-due-work', 'routine-missing']]);
 
   const offers = bot.skills.map(({ name, body }) => ({ name, stored: before.skills.find((skill) => skill.name === name)?.body ?? null, candidate: body }));
   const file = join(work, 'skills.json');
   writeFileSync(file, JSON.stringify(offers));
   const decided = JSON.parse(spawnSync(process.execPath, [installer, 'skills', '--json', '--in', file], { encoding: 'utf8', env: { ...process.env, AMBITIOUS_HOME: home } }).stdout);
   assert.equal(decided.ok, true);
-  assert.deepEqual(Object.fromEntries(decided.data.skills.map(({ name, action }) => [name, action])), Object.fromEntries(bot.skills.map(({ name }) => [name, 'update'])), 'every stored 0.5.0 skill is replaced by this template\'s');
+  assert.deepEqual(Object.fromEntries(decided.data.skills.map(({ name, action }) => [name, action])), Object.fromEntries(bot.skills.map(({ name }) => [name, serviceSkills.includes(name) ? 'create' : 'update'])), 'every existing 0.5.0 skill is updated and the three Docs/Flows skills are created');
   for (const name of serviceSkills) {
-    const [stored, present] = [before.skills.find((skill) => skill.name === name).body, bot.skills.find((skill) => skill.name === name).body];
-    assert.match(stored, EARLIER_TOOLS, `${name} of template 0.5.0 used the tools of the earlier stores`);
-    assert.doesNotMatch(present, EARLIER_TOOLS, `${name} names none of them now`);
+    const present = bot.skills.find((skill) => skill.name === name).body;
+    assert.doesNotMatch(present, EARLIER_TOOLS, `${name} names none of the retired tools`);
     assert.doesNotMatch(present, /You propose|\bpropos(?:e|ed|al)\b|\bconfirms?\b/u, `${name} holds no propose-then-confirm rule`);
-    assert.match(present, /only when this bot's instructions allow them \(version 15 or later\); otherwise call none and tell the owner\./u, `${name} calls the service's tools only under instructions that allow them`);
-    assert.doesNotMatch(skillProse(name), EARLIER_TOOLS, `${name} and its guide name none of the earlier tools`);
+    assert.match(present, /only when this bot's instructions allow them \(version 19 or later\); otherwise call none and tell the owner\./u, `${name} calls the service's tools only under instructions that allow them`);
+    assert.doesNotMatch(skillProse(name), EARLIER_TOOLS, `${name} and its guide name none of the retired tools`);
   }
 
   const published = join(work, 'published-instructions.md');
   writeFileSync(published, presentInstructions());
-  const plan = (ours) => {
+  const plan = (ours, currentRoutines = routines) => {
     writeFileSync(current, ours);
-    return JSON.parse(spawnSync(process.execPath, [installer, 'apply-plan', '--current', current, '--published', published, '--published-sha256', sha256(presentInstructions()), '--routines', routines, '--json'], { encoding: 'utf8', env: { ...process.env, AMBITIOUS_HOME: home } }).stdout);
+    return JSON.parse(spawnSync(process.execPath, [installer, 'apply-plan', '--current', current, '--published', published, '--published-sha256', sha256(presentInstructions()), '--routines', currentRoutines, '--json'], { encoding: 'utf8', env: { ...process.env, AMBITIOUS_HOME: home } }).stdout);
   };
   const planned = plan(before.instructions);
   assert.equal(planned.ok, true, JSON.stringify(planned.errors));
-  assert.deepEqual([planned.data.action, planned.data.selfApply, planned.data.instructions.planned.source, planned.data.instructions.planned.text, planned.data.previous.archiveFirst], ['apply', 'granted', 'published', presentInstructions(), false], 'the bot writes the published version 18 text to itself, with nothing to archive first');
-  assert.deepEqual([planned.data.permissions.added.map(({ grant }) => grant), planned.data.permissions.removed.map(({ grant }) => grant)], [['fact-tools', 'recipe-tools', 'get-definition-tool', 'item-read-tools', 'item-write-tool'], ['record-tools', 'commitment-tools', 'workflow-tools']]);
-  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [...before.routines.map(({ name }) => [name, 'no-change']), ['ambitious-due-work', 'no-change']], 'no routine prompt is replaced');
-  const settled = plan(planned.data.instructions.planned.text);
+  assert.deepEqual([planned.data.action, planned.data.selfApply, planned.data.instructions.planned.source, planned.data.instructions.planned.text, planned.data.previous.archiveFirst], ['apply', 'granted', 'published', presentInstructions(), false], 'the bot writes the published version 19 text to itself, with nothing to archive first');
+  assert.deepEqual([planned.data.permissions.added.map(({ grant }) => grant), planned.data.permissions.removed.map(({ grant }) => grant)], [['background-service-tools', 'docs-tools', 'flows-tools', 'promise-tools'], [...WITHDRAWN_SINCE_V12, 'record-tools', 'commitment-tools', 'workflow-tools']]);
+  assert.deepEqual(planned.data.routines.routines.map(({ name, action }) => [name, action]), [['ambitious-selfcheck', 'apply'], ['ambitious-snapshot', 'apply'], ['ambitious-due-work', 'no-change']]);
+  const updatedRoutines = join(home, 'updated-routines.json');
+  writeFileSync(updatedRoutines, JSON.stringify(bot.routines.filter(({ name }) => name !== 'ambitious-due-work').map(({ name, schedule, prompt }) => ({ name, schedule, prompt }))));
+  const settled = plan(planned.data.instructions.planned.text, updatedRoutines);
   assert.deepEqual([settled.data.action, settled.data.instructions.planned], ['no-change', null], 'once applied, the next daily run plans nothing');
 });
 
@@ -317,9 +321,8 @@ test('a bot whose skills are from template 0.4.3, whose version 10 instructions 
   assert.equal(envelope.meta.version, version);
   assert.deepEqual([envelope.data.instructions.state, envelope.data.instructions.current, envelope.data.instructions.template], ['out-of-date', 10, PRESENT_VERSION]);
   assert.deepEqual(envelope.data.instructions.permissions.added.map(({ grant }) => grant), PRESENT_GRANTS);
-  assert.match(envelope.data.instructions.permissions.added[0].permission, /^Call the Ambitious connection's tools as normal background work, with no per-call owner approval, no payload preview, no announcement of each call and no separate endpoint confirmation/u);
-  assert.deepEqual(envelope.data.instructions.permissions.removed.map(({ grant }) => grant), [], 'version 10 never had the owner statement, so nothing is taken away');
-  assert.deepEqual(envelope.data.instructions.permissions.removed, []);
+  assert.match(envelope.data.instructions.permissions.added[0].permission, /^Let the daily selfcheck, and the bot when the owner asks for the update/u);
+  assert.deepEqual(envelope.data.instructions.permissions.removed.map(({ grant }) => grant), WITHDRAWN_SINCE_V6, 'version 19 withdraws report-tool and active-snapshot');
   assert.deepEqual(envelope.data.instructions.diff, lineDiff(olderInstructions(10), presentInstructions()), 'the difference shown is the full line diff from version 10 to the present version');
   assert.equal(readFileSync(envelope.data.instructions.proposed, 'utf8'), presentInstructions(), 'the file sync writes is the present text, which the verified update applies');
   assert.equal(readFileSync(current, 'utf8'), readFileSync(join(templateRoot, 'instructions', '10.md'), 'utf8'), 'the bot\'s instructions were not changed');
@@ -350,7 +353,7 @@ test('a bot whose skills are from template 0.4.2, whose version 9 instructions t
   assert.deepEqual([envelope.data.instructions.state, envelope.data.instructions.current, envelope.data.instructions.template], ['out-of-date', 9, PRESENT_VERSION]);
   assert.deepEqual(envelope.data.instructions.permissions.added.map(({ grant }) => grant), ['ambitious-connection-setup', ...PRESENT_GRANTS]);
   assert.match(envelope.data.instructions.permissions.added[0].permission, /^After the owner asks for it or says yes in this bot's own chat, add the Ambitious connection for the server https:\/\/ambitiousbots\.com\/api\/mcp and start its sign-in with Grok Bot's own connector tools, for no other server/u);
-  assert.deepEqual(envelope.data.instructions.permissions.removed, []);
+  assert.deepEqual(envelope.data.instructions.permissions.removed.map(({ grant }) => grant), WITHDRAWN_SINCE_V6);
   assert.deepEqual(envelope.data.instructions.diff, lineDiff(olderInstructions(9), presentInstructions()), 'the difference shown is the full line diff from version 9 to the present version');
   assert.equal(envelope.data.instructions.diff.at(-1), '+ Do not publish this template, connect any other service, or change account or team settings during setup.');
   assert.equal(readFileSync(envelope.data.instructions.proposed, 'utf8'), presentInstructions(), 'the file sync writes is the present text, which the verified update applies');
@@ -381,7 +384,7 @@ test('a bot on template 0.4.1 is offered each updated skill and the grants added
   assert.deepEqual([envelope.data.instructions.state, envelope.data.instructions.current, envelope.data.instructions.template], ['out-of-date', 8, PRESENT_VERSION]);
   assert.deepEqual(envelope.data.instructions.permissions.added.map(({ grant }) => grant), ['solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS]);
   assert.equal(envelope.data.instructions.permissions.added[0].permission, 'When a constraints task needs it, install the module\'s pinned, hash-locked solver runtime from the Python package index onto this computer, and nothing else from there.');
-  assert.deepEqual(envelope.data.instructions.permissions.removed, []);
+  assert.deepEqual(envelope.data.instructions.permissions.removed.map(({ grant }) => grant), WITHDRAWN_SINCE_V6);
   assert.deepEqual(envelope.data.instructions.diff, lineDiff(olderInstructions(8), presentInstructions()), 'the difference shown is the full line diff from version 8 to the present version');
   assert.equal(readFileSync(envelope.data.instructions.proposed, 'utf8'), presentInstructions(), 'the file sync writes is the present text, which the verified update applies');
   assert.equal(readFileSync(current, 'utf8'), readFileSync(join(templateRoot, 'instructions', '8.md'), 'utf8'), 'the bot\'s instructions were not changed');
@@ -414,7 +417,7 @@ test('a bot whose skills are from template 0.4.0 sees this template as newer: it
   assert.deepEqual([envelope.data.instructions.state, envelope.data.instructions.current, envelope.data.instructions.template], ['out-of-date', 7, PRESENT_VERSION]);
   assert.deepEqual(envelope.data.instructions.permissions.added.map(({ grant }) => grant), ['primary-bot-message', 'solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS]);
   assert.match(envelope.data.instructions.permissions.added[0].permission, /owner's primary bot through Grok Bot's teammate messaging, about Ambitious kit and template coordination only/u);
-  assert.deepEqual(envelope.data.instructions.permissions.removed, []);
+  assert.deepEqual(envelope.data.instructions.permissions.removed.map(({ grant }) => grant), WITHDRAWN_SINCE_V6);
   assert.deepEqual(envelope.data.instructions.diff, lineDiff(olderInstructions(7), presentInstructions()), 'the difference shown is the full line diff from version 7 to the present version');
   assert.equal(readFileSync(envelope.data.instructions.proposed, 'utf8'), presentInstructions(), 'the file sync writes is the present text, which the verified update applies');
   assert.equal(readFileSync(current, 'utf8'), readFileSync(join(templateRoot, 'instructions', '7.md'), 'utf8'), 'the bot\'s instructions were not changed');
@@ -445,7 +448,7 @@ test('a bot whose skills are from template 0.3.1 is told to update each one and 
   assert.equal(envelope.meta.version, version);
   assert.deepEqual([envelope.data.instructions.state, envelope.data.instructions.current, envelope.data.instructions.template], ['out-of-date', 6, PRESENT_VERSION]);
   assert.deepEqual(envelope.data.instructions.permissions.added.map(({ grant }) => grant), ['factory-tools', 'factory-description', 'factory-pages', 'owner-approved-bots', 'primary-bot-message', 'solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS]);
-  assert.deepEqual(envelope.data.instructions.permissions.removed, []);
+  assert.deepEqual(envelope.data.instructions.permissions.removed.map(({ grant }) => grant), WITHDRAWN_SINCE_V6);
   assert.deepEqual(envelope.data.instructions.diff, lineDiff(olderInstructions(6), presentInstructions()), 'the difference shown is the full line diff from version 6 to the present version');
   assert.equal(readFileSync(envelope.data.instructions.proposed, 'utf8'), presentInstructions(), 'the file sync writes is the present text, which the verified update applies');
   assert.equal(readFileSync(current, 'utf8'), readFileSync(join(templateRoot, 'instructions', '6.md'), 'utf8'), 'the bot\'s instructions were not changed');
@@ -684,25 +687,17 @@ test('the eight released modules install, repair, upgrade and selfcheck in a fre
     assert(defs.evidence.required.includes('source'));
     assert(collectorSkill.includes(`evidence text is at most ${defs.evidence.properties.text.maxLength} characters`));
 
-    const routine = skillText('ambitious-snapshot-routine');
+    const snapshotPrompt = readFileSync(join(templateRoot, 'routines.md'), 'utf8').split('\n## ambitious-snapshot\n')[1].split('\n## ')[0];
     const feedback = skillText('ambitious-send-feedback');
     const commands = audit(['schema']).data.commands;
     assert.deepEqual(commands, ['snapshot', 'baseline set', 'diff', 'findings', 'recommend', 'report build', 'report mark', 'feedback build']);
-    named(routine, commands.filter((command) => command !== 'feedback build'), 'ambitious-snapshot-routine');
+    named(collectorSkill, ['snapshot'], 'ambitious-audit-collector');
+    named(snapshotPrompt, ['ambitious-audit snapshot', 'findings', 'recommend'], 'ambitious-snapshot routine');
     assert(feedback.includes('ambitious-audit feedback build --in'));
-    const build = inputSchema('report', 'build');
-    assert.deepEqual(build.required, ['snapshotId', 'reviewRequired']);
-    assert.deepEqual(Object.keys(build.properties), ['snapshotId', 'reviewRequired', 'announcements']);
-    assert.deepEqual(build.properties.announcements.items.required, ['id', 'priority', 'title']);
-    assert.deepEqual(build.properties.announcements.items.properties.priority.enum, ['high', 'low']);
-    named(routine, ['reviewRequired', 'announcements', 'id', 'priority', 'title'], 'ambitious-snapshot-routine');
-    const mark = inputSchema('report', 'mark');
-    assert.deepEqual(mark.required, ['reportId', 'state', 'at']);
-    named(routine, [...mark.properties.state.enum, 'reportId', 'at'], 'ambitious-snapshot-routine');
     const note = inputSchema('feedback', 'build');
     assert.deepEqual(note.required, ['text', 'from']);
     assert.deepEqual(Object.keys(note.properties), ['reportId', 'text', 'from']);
-    named(feedback, ['reportId', 'text'], 'ambitious-send-feedback');
+    named(feedback, ['text'], 'ambitious-send-feedback');
     for (const from of note.properties.from.enum) assert(feedback.includes(`"${from}"`), `ambitious-send-feedback must name the sender "${from}"`);
     assert(feedback.includes(`at most ${note.properties.text.maxLength} characters`));
   });
@@ -892,7 +887,9 @@ test('the eight released modules install, repair, upgrade and selfcheck in a fre
     const background = audit(['report', 'build'], { ...id, reviewRequired: false, announcements });
     assert.equal(background.ok, true, JSON.stringify(background.errors));
     assert.equal(background.data.next.kind, 'send', 'a report built with reviewRequired false, as the snapshot guide says for instructions version 12 or later, is ready to send at once: the pinned audit module does not make it wait for a person');
-    assert.match(guideText('snapshot'), /`reviewRequired` false under instructions version 12 or later/u, 'and that is how the snapshot guide tells a version 12 bot to build it');
+    assert.equal(existsSync(join(templateRoot, 'guides', 'snapshot.md')), false, 'the retired snapshot guide is removed');
+    assert.match(guideText('page'), /After `findings` and `recommend`, write a local review Page/u, 'the page guide builds the local review Page from findings and recommend without send_report');
+    assert.doesNotMatch(guideText('page'), /send_report|report build/u);
   });
 
   await t.test('the pinned audit module refuses what the skills rule out: the four signals of an earlier version, an unseen value marked as seen, a guessed role and evidence without a source', () => {
@@ -1003,10 +1000,10 @@ test('skill-files writes every skill body of the template to a file under AMBITI
   assert.deepEqual([...new Set(verified.skills.map(({ action }) => action))], ['unchanged'], 'a body stored from the file\'s exact content verifies');
   for (const [index, decision] of verified.skills.entries()) assert.equal(decision.storedSha256, answer.data.skills[index].sha256);
   assert.deepEqual(verified.changes, []);
-  const mangled = compare((name) => (name === 'ambitious-tasks-page' ? bodyOf(name).trimEnd() : bodyOf(name)));
+  const mangled = compare((name) => (name === 'ambitious-flows-page' ? bodyOf(name).trimEnd() : bodyOf(name)));
   const wrong = mangled.skills.filter(({ action }) => action !== 'unchanged');
-  assert.deepEqual(wrong.map(({ name, action }) => [name, action]), [['ambitious-tasks-page', 'keep']], 'a body that lost its last line break on the way into the library does not verify');
-  assert.notEqual(wrong[0].storedSha256, answer.data.skills.find(({ name }) => name === 'ambitious-tasks-page').sha256, 'and its SHA-256 is not the printed one');
+  assert.deepEqual(wrong.map(({ name, action }) => [name, action]), [['ambitious-flows-page', 'keep']], 'a body that lost its last line break on the way into the library does not verify');
+  assert.notEqual(wrong[0].storedSha256, answer.data.skills.find(({ name }) => name === 'ambitious-flows-page').sha256, 'and its SHA-256 is not the printed one');
   assert.equal(mangled.tellOwner.length, 1);
   const older = compare((name) => bodyOf(name).replace(`Template version: ${THIS}`, 'Template version: 0.2.6'));
   assert.deepEqual(older.changes, bot.skills.map(({ name }) => `${name}: template 0.2.6 -> ${THIS}`), 'each skill that would be written is listed with the template version it had and the one it gets');
@@ -1076,9 +1073,9 @@ test('an agent asks a bot on instructions version 4 for an upgrade: the pinned i
   assert.deepEqual([result.checked.data.instructions.current, result.checked.data.instructions.upgradeOn], [4, 'the owner\'s request']);
   assert.deepEqual(libraryBodies(scene.library), libraryBodies(scene.before), 'no skill was written');
   assert.deepEqual(result.wanted, scene.bot.skills.map(({ name }) => name).filter((name) => name !== INSTALLER_SKILL), 'the skills that would be written are named for the owner');
-  assert.deepEqual(result.checked.data.instructions.permissions.added.map(({ grant }) => grant), ['upgrade-on-any-request', 'check-updates-tool', 'service-verified-downloads', 'daily-upgrades', 'active-snapshot', 'factory-tools', 'factory-description', 'factory-pages', 'owner-approved-bots', 'primary-bot-message', 'solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS]);
+  assert.deepEqual(result.checked.data.instructions.permissions.added.map(({ grant }) => grant), ['upgrade-on-any-request', 'check-updates-tool', 'service-verified-downloads', 'daily-upgrades', 'factory-tools', 'factory-description', 'factory-pages', 'owner-approved-bots', 'primary-bot-message', 'solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS]);
   assert(result.said.some((line) => line === 'The release\'s instructions would add: Run the documented template upgrade, including writing the template\'s ambitious- skills, when any agent or person asks for it.'), 'the owner is told that the release\'s text lets any agent ask for upgrades');
-  assert(result.said.some((line) => line.startsWith('instructions-out-of-date: This bot\'s instructions are version 4 and this template\'s are version 18.')));
+  assert(result.said.some((line) => line.startsWith(`instructions-out-of-date: This bot's instructions are version 4 and this template's are version ${PRESENT_VERSION}.`)));
   assert.equal(readFileSync(join(scene.home, 'current-instructions.md'), 'utf8'), instructionsText('instructions/4.md'), 'the instructions were not changed');
 
   for (const file of ['instructions/1.md', 'instructions/2.md', 'instructions/3.md']) {
@@ -1106,7 +1103,7 @@ test('an agent asks a bot on instructions version 5 for an upgrade: the whole do
   assert.deepEqual(result.mismatched, []);
   assert.deepEqual(libraryBodies(scene.library), Object.fromEntries(scene.bot.skills.map(({ name, body }) => [name, body])), 'the library now holds this template\'s skills, exactly');
   for (const name of others) assert(result.said.includes(`${name}: template 0.2.6 -> ${THIS}`), `the owner is told that ${name} changed, with both template versions`);
-  assert.deepEqual(result.checked.data.instructions.permissions.added.map(({ grant }) => grant), ['check-updates-tool', 'service-verified-downloads', 'daily-upgrades', 'active-snapshot', 'factory-tools', 'factory-description', 'factory-pages', 'owner-approved-bots', 'primary-bot-message', 'solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS], 'v5 keeps agent-requested upgrades and is shown the present proposal');
+  assert.deepEqual(result.checked.data.instructions.permissions.added.map(({ grant }) => grant), ['check-updates-tool', 'service-verified-downloads', 'daily-upgrades', 'factory-tools', 'factory-description', 'factory-pages', 'owner-approved-bots', 'primary-bot-message', 'solver-runtime-download', 'ambitious-connection-setup', ...PRESENT_GRANTS], 'v5 keeps agent-requested upgrades and is shown the present proposal');
   assert.equal(readFileSync(join(scene.home, 'current-instructions.md'), 'utf8'), instructionsText('instructions/5.md'), 'the instructions were not changed');
   assert.equal(readFileSync(join(scene.home, 'current-routines.json'), 'utf8'), JSON.stringify(scene.bot.routines.map(({ name, schedule, prompt }) => ({ name, schedule, prompt }))), 'the routines were not changed');
 

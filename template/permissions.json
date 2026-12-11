@@ -32,26 +32,13 @@
         "feedback-tool"
       ]
     },
-    "ambitious-compliance-for-bots": {
+    "ambitious-docs-for-bots": {
       "requires": [
-        "modules",
-        "pages"
+        "modules"
       ],
       "optional": [
-        "fact-tools",
-        "recipe-tools",
-        "compliance-status-tool"
-      ],
-      "rulesOut": []
-    },
-    "ambitious-contracts-for-bots": {
-      "requires": [
-        "modules",
-        "pages"
-      ],
-      "optional": [
-        "fact-tools",
-        "recipe-tools"
+        "docs-tools",
+        "promise-tools"
       ],
       "rulesOut": []
     },
@@ -68,6 +55,28 @@
       ],
       "rulesOut": []
     },
+    "ambitious-flows-for-bots": {
+      "requires": [
+        "modules",
+        "pages"
+      ],
+      "optional": [
+        "flows-tools",
+        "promise-tools"
+      ],
+      "rulesOut": []
+    },
+    "ambitious-flows-page": {
+      "requires": [
+        "modules",
+        "pages"
+      ],
+      "optional": [
+        "flows-tools",
+        "promise-tools"
+      ],
+      "rulesOut": []
+    },
     "ambitious-getting-started": {
       "requires": [
         "owner-chat",
@@ -75,17 +84,17 @@
         "pages",
         "account-read-tools",
         "routines",
-        "report-tool",
         "feedback-tool"
       ],
       "optional": [
         "server-info-tool",
-        "active-snapshot",
         "ambitious-connection-setup",
         "owner-confirmed-endpoint",
-        "item-read-tools"
+        "flows-tools",
+        "promise-tools"
       ],
       "rulesOut": [
+        "report-tool",
         "other-connection-tools"
       ]
     },
@@ -109,17 +118,6 @@
       ],
       "rulesOut": []
     },
-    "ambitious-records-for-bots": {
-      "requires": [
-        "modules"
-      ],
-      "optional": [
-        "fact-tools",
-        "item-read-tools",
-        "item-write-tool"
-      ],
-      "rulesOut": []
-    },
     "ambitious-scheduling-for-bots": {
       "requires": [
         "modules",
@@ -138,44 +136,6 @@
         "feedback-tool"
       ],
       "optional": [],
-      "rulesOut": []
-    },
-    "ambitious-snapshot-routine": {
-      "requires": [
-        "modules",
-        "account-read-tools",
-        "pages",
-        "report-tool"
-      ],
-      "optional": [
-        "active-snapshot",
-        "background-tools",
-        "compliance-status-tool"
-      ],
-      "rulesOut": []
-    },
-    "ambitious-tasks-for-bots": {
-      "requires": [
-        "modules",
-        "pages"
-      ],
-      "optional": [
-        "fact-tools",
-        "recipe-tools",
-        "get-definition-tool"
-      ],
-      "rulesOut": []
-    },
-    "ambitious-tasks-page": {
-      "requires": [
-        "modules",
-        "pages"
-      ],
-      "optional": [
-        "fact-tools",
-        "recipe-tools",
-        "get-definition-tool"
-      ],
       "rulesOut": []
     },
     "ambitious-video-for-bots": {
@@ -209,7 +169,6 @@
         "verified-self-apply"
       ],
       "rulesOut": [
-        "report-tool",
         "feedback-tool"
       ]
     },
@@ -219,15 +178,9 @@
         "modules",
         "pinned-downloads",
         "account-read-tools",
-        "pages",
-        "report-tool",
-        "feedback-tool"
+        "pages"
       ],
-      "optional": [
-        "active-snapshot",
-        "background-tools",
-        "compliance-status-tool"
-      ],
+      "optional": [],
       "rulesOut": []
     },
     "ambitious-due-work": {
@@ -235,13 +188,10 @@
         "owner-chat"
       ],
       "optional": [
-        "item-read-tools"
+        "flows-tools",
+        "promise-tools"
       ],
-      "rulesOut": [
-        "item-write-tool",
-        "report-tool",
-        "feedback-tool"
-      ]
+      "rulesOut": []
     },
     "Routines from packs": {
       "requires": [

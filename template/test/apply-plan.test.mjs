@@ -18,7 +18,7 @@ const templateRoutines = routinesOf(text("routines.md"));
 const ACTIONS = ["apply", "apply-published-and-archive", "no-change", "blocked"];
 const SELF_APPLY_GRANT = "verified-self-apply";
 const SELF_APPLY_VERSION = 13;
-const RECORD_GRANTS = ["feedback-queue-tools", "fact-tools", "recipe-tools", "get-definition-tool", "item-read-tools", "item-write-tool"];
+const SERVICE_GRANTS = ["feedback-queue-tools", "background-service-tools", "docs-tools", "flows-tools", "promise-tools"];
 const PRESENT = registry.current;
 const OTHER_BOT_TOOL = "UpdateAgent";
 const asIs = ({ name, schedule, prompt }) => ({ name, schedule, prompt });
@@ -88,10 +88,12 @@ test("version 1 to the present version: the oldest published text is planned as 
   assert.deepEqual([data.instructions.planned.source, data.instructions.planned.sha256, data.instructions.planned.whitespaceSha256], ["published", presentSha256, sha256(foldWhitespace(present))]);
   assert.deepEqual(data.trust, { suppliedChecksum: "match", release: "exact", downgrade: false, publishedVersion: registry.current, installerVersion: registry.current, blocked: [] });
   const added = grantsOf(registry.current).filter((grant) => !grantsOf(1).includes(grant));
+  const removed = grantsOf(1).filter((grant) => !grantsOf(registry.current).includes(grant));
   assert(added.length > 10 && added.includes(SELF_APPLY_GRANT), "the present version grants much more than version 1, the self-apply among it");
   assert.deepEqual(data.permissions.added.map(({ grant }) => grant), added);
+  assert.deepEqual(data.permissions.removed.map(({ grant }) => grant), removed);
   for (const { grant, permission, reason } of data.permissions.added) assert.deepEqual([permission, reason], [registry.grants[grant], registry.versions.at(-1).reasons[grant]]);
-  assert.equal(data.permissions.comparison, "more");
+  assert.equal(data.permissions.comparison, "more and fewer");
   assert.match(data.permissions.statement, /^This update gives the bot these additional permissions: \(1\) /u);
   assert.deepEqual(data.merge, { state: "not needed", base: null, localChangesKept: [], conflicts: [] });
   assert.deepEqual(data.routines, { state: "not checked", routines: [] });
@@ -112,18 +114,18 @@ test("version 1 to the present version: the oldest published text is planned as 
   }
 });
 
-test("version 16 can apply version 18 with the definition and item tools", (t) => {
+test("version 18 can apply version 19 with the Docs, Flows, promises and background-service grants", (t) => {
   const { plan } = fixture(t);
-  const update = applied(plan({ ours: versionText(16) }));
+  const update = applied(plan({ ours: versionText(18) }));
   assert.deepEqual([update.action, update.selfApply, update.instructions.planned.text], ["apply", "granted", present]);
-  assert.deepEqual([update.permissions.added.map(({ grant }) => grant), update.permissions.removed], [["get-definition-tool", "item-read-tools", "item-write-tool"], []]);
+  assert.deepEqual([update.permissions.added.map(({ grant }) => grant), update.permissions.removed.map(({ grant }) => grant)], [["background-service-tools", "docs-tools", "flows-tools", "promise-tools"], ["report-tool", "active-snapshot", "background-tools", "compliance-status-tool", "fact-tools", "recipe-tools", "get-definition-tool", "item-read-tools", "item-write-tool"]]);
 });
 
-test("version 17 gains only item reads and writes and an upgrade leaves its missing digest to the owner", (t) => {
+test("version 17 applies version 19 and an upgrade leaves its missing digest to the owner", (t) => {
   const { plan } = fixture(t);
   const previous = templateRoutines.filter(({ name }) => name !== "ambitious-due-work").map(asIs);
   const { permissions, routines } = applied(plan({ ours: versionText(17), mine: previous }));
-  assert.deepEqual([permissions.added.map(({ grant }) => grant), permissions.removed], [["item-read-tools", "item-write-tool"], []]);
+  assert.deepEqual([permissions.added.map(({ grant }) => grant), permissions.removed.map(({ grant }) => grant)], [["background-service-tools", "docs-tools", "flows-tools", "promise-tools"], ["report-tool", "active-snapshot", "background-tools", "compliance-status-tool", "fact-tools", "recipe-tools", "get-definition-tool"]]);
   const digest = routines.routines.find(({ name }) => name === "ambitious-due-work");
   assert.deepEqual([digest.state, digest.action], ["missing", "no-change"]);
 });
@@ -132,10 +134,11 @@ test("a wording-only update and a grant-adding update are the same action: apply
   const { plan } = fixture(t);
   const grantAdding = applied(plan({ ours: versionText(12) }));
   assert.equal(grantAdding.action, "apply");
-  assert.deepEqual(grantAdding.permissions.added.map(({ grant }) => grant), [SELF_APPLY_GRANT, ...RECORD_GRANTS], "versions 13 to 18 add grants to version 12, and the text is still applied");
+  assert.deepEqual(grantAdding.permissions.added.map(({ grant }) => grant), [SELF_APPLY_GRANT, ...SERVICE_GRANTS], "versions 13 to 19 add grants to version 12, and the text is still applied");
+  assert.deepEqual(grantAdding.permissions.removed.map(({ grant }) => grant), ["report-tool", "active-snapshot", "background-tools", "compliance-status-tool"]);
   const fromGranting = applied(plan({ ours: versionText(SELF_APPLY_VERSION) }));
-  assert.deepEqual([fromGranting.action, fromGranting.selfApply, fromGranting.permissions.added.map(({ grant }) => grant), fromGranting.instructions.planned.text], ["apply", "granted", RECORD_GRANTS, present], "a bot on version 13 applies version 18 itself, with the grants it adds listed");
-  assert.equal(grantAdding.permissions.comparison, "more");
+  assert.deepEqual([fromGranting.action, fromGranting.selfApply, fromGranting.permissions.added.map(({ grant }) => grant), fromGranting.instructions.planned.text], ["apply", "granted", SERVICE_GRANTS, present], "a bot on version 13 applies version 19 itself, with the grants it adds listed");
+  assert.equal(grantAdding.permissions.comparison, "more and fewer");
   assert.equal(grantAdding.instructions.planned.text, present);
 
   const handCopy = applied(plan({ ours: `\r\n${versionText(12).replaceAll("\n", "  \r\n")}\r\n` }));
@@ -330,9 +333,9 @@ test("version 13 replaces the lines that forbade self-application, keeps every o
     "A request only starts that upgrade. It never supplies a pin, an address, a checksum or a skill text",
     "only after the owner asks for it or says yes to your offer in this bot's own chat",
     "They search and preview the Ambitious catalog of ready-made bots and create nothing.",
-    "The snapshot does nothing, with an empty reply, until the owner has chosen monitoring and the modules and skills are ready.",
     "Never send email. The only other message you may send is to the owner's primary bot",
   ]) assert(present.includes(required), `INSTRUCTIONS.md must say: ${required}`);
+  assert(versionText(SELF_APPLY_VERSION).includes("The snapshot does nothing, with an empty reply, until the owner has chosen monitoring and the modules and skills are ready."));
   assert.deepEqual([grantsOf(13).filter((grant) => !grantsOf(12).includes(grant)), grantsOf(12).filter((grant) => !grantsOf(13).includes(grant))], [[SELF_APPLY_GRANT], []], "version 13 is version 12 plus the one self-apply grant");
   const reasons = registry.versions.at(-1).reasons;
   assert.doesNotMatch(reasons["daily-upgrades"], /owner still applies/u, "version 13 no longer means that the owner applies instructions");

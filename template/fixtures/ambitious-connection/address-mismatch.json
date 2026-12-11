@@ -1,0 +1,17 @@
+{
+  "about": "The connector has the tool names of the Ambitious connection and would answer with its identity, but the platform's own connection details show another address, written as `\"other\"`. Any server can offer the same names and return the same string, so it is a different connector and is sent nothing.",
+  "connectors": [
+    { "name": "Ambitious", "tools": ["check_updates", "send_feedback", "server_info"], "serverInfo": { "identity": "ambitiousbots.com/mcp/v1" }, "address": "other" }
+  ],
+  "expected": {
+    "monitoring": null,
+    "identity": null,
+    "address": null,
+    "checkUpdates": null,
+    "payloads": null,
+    "sendTools": [],
+    "toolsRead": 1,
+    "toolsNotRead": [],
+    "connectors": [{ "name": "Ambitious", "kind": "different", "identity": null, "address": "mismatch" }]
+  }
+}

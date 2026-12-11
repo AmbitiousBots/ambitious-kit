@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { Failure } from "../src/domain/failure.ts";
-import { identifyConnection, MONITORING_IDENTITY, MONITORING_TOOLS, parseConnectorOffers } from "../src/domain/connection.ts";
+import { CONNECTION_ADDRESS, CONNECTION_IDENTITY, CONNECTION_TOOL_SETS, EARLIER_TOOLS, identifyConnection, MONITORING_IDENTITY, MONITORING_TOOLS, parseConnectorOffers, SEND_TOOLS, SERVICE_TOOLS } from "../src/domain/connection.ts";
 import { ADDITIONAL_PERMISSIONS, classifyInstructions, instructionsMessage, instructionsVersionOf, lineDiff, needsOwner, parseInstructionsCatalogue, permissionChange, UPGRADE_GRANT, upgradeAuthority, type InstructionsCatalogue } from "../src/domain/instructions.ts";
 import { isNewerVersion, parseLock, type LockRow } from "../src/domain/lock.ts";
 import type { Download } from "../src/install/install.ts";
@@ -827,56 +827,85 @@ test("the routines file is read but never written, is refused under the private 
   refused("[7]", file, /^E_INPUT_SCHEMA routines\[0\] must be an object/);
 });
 
-test("the monitoring connection is found by its three tool names and confirmed by its identity; a name is never evidence, and a connector that fails is a different connector", () => {
-  const tools = ["factory_plan", "send_feedback", "send_report", "server_info"];
-  const find = (connector: { readonly name: string; readonly tools: unknown; readonly serverInfo: unknown }): readonly unknown[] => {
-    const { kind, identity } = identifyConnection(parseConnectorOffers([connector])).connectors[0] ?? assert.fail("one connector was given");
-    return [kind, identity];
+test("the Ambitious connection is found by its service tools or the earlier three and confirmed by its identity; a name is never evidence, and a connector that fails is a different connector", () => {
+  const service = ["check_updates", "factory_plan", "send_feedback", "server_info"];
+  const earlier = ["factory_plan", "send_feedback", "send_report", "server_info"];
+  const find = (connector: { readonly name: string; readonly tools: unknown; readonly serverInfo: unknown; readonly address?: unknown }): readonly unknown[] => {
+    const { kind, identity, address } = identifyConnection(parseConnectorOffers([connector])).connectors[0] ?? assert.fail("one connector was given");
+    return [kind, identity, address];
   };
-  assert.deepEqual(find({ name: "Anything", tools, serverInfo: null }), ["monitoring", "not confirmed"]);
-  assert.deepEqual(find({ name: "Anything", tools, serverInfo: { identity: MONITORING_IDENTITY, service: "ambitious-monitoring" } }), ["monitoring", "confirmed"]);
-  assert.deepEqual(find({ name: "Anything", tools: tools.map((tool) => `mcp__anything__${tool}`), serverInfo: null }), ["monitoring", "not confirmed"], "a platform prefix before a tool name is set aside");
-  assert.deepEqual(find({ name: "Ambitious", tools: ["search", "resend_report", "send_feedback", "server_info"], serverInfo: null }), ["different", null], "a name is not evidence, and a tool that only ends like one of the three does not count");
-  for (const absent of MONITORING_TOOLS) assert.deepEqual(find({ name: "Ambitious", tools: tools.filter((tool) => tool !== absent), serverInfo: null }), ["different", null], `without ${absent}`);
-  assert.deepEqual(find({ name: "Ambitious", tools, serverInfo: { identity: "example.com/mcp/v1" } }), ["different", "mismatch"]);
-  assert.deepEqual(find({ name: "Ambitious", tools, serverInfo: { identity: `${MONITORING_IDENTITY} ` } }), ["different", "mismatch"], "the identity must be exactly the service's");
-  assert.deepEqual(find({ name: "Ambitious", tools, serverInfo: {} }), ["different", "mismatch"]);
-  assert.deepEqual(find({ name: "Ambitious", tools: ["search"], serverInfo: { identity: MONITORING_IDENTITY } }), ["different", null], "an identity cannot make up for missing tools");
-  assert.deepEqual(find({ name: "Ambitious", tools: null, serverInfo: null }), ["unidentified", null]);
-  assert.equal(MONITORING_IDENTITY, "ambitiousbots.com/mcp/v1");
-  assert.deepEqual([...MONITORING_TOOLS], ["server_info", "send_report", "send_feedback"]);
-
-  const one = identifyConnection(parseConnectorOffers([{ name: "Reports", tools, serverInfo: null }, { name: "Ambitious", tools: ["search"], serverInfo: null }]));
-  assert.deepEqual([one.monitoring, one.identity], ["Reports", "not confirmed"]);
-  assert.deepEqual([one.toolsRead, one.toolsNotRead], [2, []]);
-  assert.equal(one.tellOwner.length, 2);
-  assert.equal(one.tellOwner[0], '"Reports" is the monitoring connection, found among the 2 connectors whose tools were read. No connector was left unread.');
-  assert.match(one.tellOwner[1] ?? "", /"Reports" has the tools `server_info`, `send_report`, `send_feedback`.*Its identity was not confirmed, because `server_info` was not called\./);
-  const two = identifyConnection(parseConnectorOffers([{ name: "A", tools, serverInfo: null }, { name: "B", tools, serverInfo: null }]));
-  assert.deepEqual([two.monitoring, two.identity], [null, null]);
-  assert.match(two.tellOwner[0] ?? "", /^More than one connector looks like the monitoring connection among the 2 connectors whose tools were read: "A", "B"\. None was chosen/);
+  for (const tools of [service, earlier]) {
+    assert.deepEqual(find({ name: "Anything", tools, serverInfo: null }), ["monitoring", "not confirmed", "not confirmed"]);
+    assert.deepEqual(find({ name: "Anything", tools, serverInfo: { identity: CONNECTION_IDENTITY, service: "ambitious" } }), ["monitoring", "confirmed", "not confirmed"]);
+    assert.deepEqual(find({ name: "Anything", tools: tools.map((tool) => `mcp__anything__${tool}`), serverInfo: null }), ["monitoring", "not confirmed", "not confirmed"], "a platform prefix before a tool name is set aside");
+    assert.deepEqual(find({ name: "Ambitious", tools, serverInfo: { identity: "example.com/mcp/v1" } }), ["different", "mismatch", null]);
+    assert.deepEqual(find({ name: "Ambitious", tools, serverInfo: { identity: `${CONNECTION_IDENTITY} ` } }), ["different", "mismatch", null], "the identity must be exactly the service's");
+    assert.deepEqual(find({ name: "Ambitious", tools, serverInfo: {} }), ["different", "mismatch", null]);
+  }
+  assert.deepEqual(find({ name: "Ambitious", tools: ["search", "recheck_updates", "resend_report", "send_feedback", "server_info"], serverInfo: null }), ["different", null, null], "a name is not evidence, and a tool that only ends like one does not count");
+  for (const absent of SERVICE_TOOLS) assert.deepEqual(find({ name: "Ambitious", tools: service.filter((tool) => tool !== absent), serverInfo: null }), ["different", null, null], `without ${absent}`);
+  for (const absent of EARLIER_TOOLS) assert.deepEqual(find({ name: "Ambitious", tools: earlier.filter((tool) => tool !== absent), serverInfo: null }), ["different", null, null], `without ${absent}`);
+  assert.deepEqual(find({ name: "Ambitious", tools: ["search"], serverInfo: { identity: CONNECTION_IDENTITY } }), ["different", null, null], "an identity cannot make up for missing tools");
+  assert.deepEqual(find({ name: "Ambitious", tools: null, serverInfo: null }), ["unidentified", null, null]);
+  assert.deepEqual([CONNECTION_IDENTITY, MONITORING_IDENTITY, [...SERVICE_TOOLS], [...EARLIER_TOOLS], [...MONITORING_TOOLS], CONNECTION_TOOL_SETS.map((s) => [...s]), [...SEND_TOOLS]], ["ambitiousbots.com/mcp/v1", "ambitiousbots.com/mcp/v1", ["server_info", "check_updates"], ["server_info", "send_report", "send_feedback"], ["server_info", "send_report", "send_feedback"], [["server_info", "check_updates"], ["server_info", "send_report", "send_feedback"]], ["send_report", "send_compliance_status", "send_feedback"]]);
+  const one = identifyConnection(parseConnectorOffers([{ name: "Service", tools: service, serverInfo: null }, { name: "Ambitious", tools: ["search"], serverInfo: null }]));
+  assert.deepEqual([one.monitoring, one.identity, one.address, one.checkUpdates, one.payloads, one.sendTools, one.toolsRead, one.toolsNotRead, one.tellOwner.length], ["Service", "not confirmed", "not confirmed", "withheld", "withheld", [], 2, [], 2]);
+  assert.equal(one.tellOwner[0], '"Service" is the Ambitious connection, found among the 2 connectors whose tools were read. No connector was left unread.');
+  assert.match(one.tellOwner[1] ?? "", /"Service" has the tools `server_info`, `check_updates`.*Its identity was not confirmed, because `server_info` was not called\./);
+  const two = identifyConnection(parseConnectorOffers([{ name: "A", tools: service, serverInfo: null }, { name: "B", tools: earlier, serverInfo: null }]));
+  assert.deepEqual([two.monitoring, two.identity, two.address, two.checkUpdates, two.payloads, two.sendTools], [null, null, null, null, null, []]);
+  assert.match(two.tellOwner[0] ?? "", /^More than one connector looks like the Ambitious connection among the 2 connectors whose tools were read: "A", "B"\. None was chosen/);
   const none = identifyConnection(parseConnectorOffers([{ name: "Ambitious", tools: ["search"], serverInfo: null }]));
-  assert.deepEqual([none.monitoring, none.tellOwner], [null, ["There is no monitoring connection among the 1 connector whose tools were read. No connector was left unread. The `connect` guide says how the Ambitious connection is added and signed in to."]]);
+  assert.deepEqual([none.monitoring, none.tellOwner], [null, ["There is no Ambitious connection among the 1 connector whose tools were read. No connector was left unread. The `connect` guide says how the Ambitious connection is added and signed in to."]]);
   const hidden = identifyConnection(parseConnectorOffers([{ name: "Ambitious", tools: null, serverInfo: null }, { name: "Calendar", tools: ["list_events"], serverInfo: null }, { name: "Mail", tools: null, serverInfo: null }]));
   assert.deepEqual([hidden.monitoring, hidden.toolsRead, hidden.toolsNotRead], [null, 1, ["Ambitious", "Mail"]]);
-  assert.equal(hidden.tellOwner[0], 'There is no monitoring connection among the 1 connector whose tools were read. The tools of 2 connectors were not read: "Ambitious", "Mail". Read their tool names from the platform\'s tool catalog and run this again.');
+  assert.equal(hidden.tellOwner[0], 'There is no Ambitious connection among the 1 connector whose tools were read. The tools of 2 connectors were not read: "Ambitious", "Mail". Read their tool names from the platform\'s tool catalog and run this again.');
   assert.doesNotMatch(hidden.tellOwner.join(" "), /could not be identified/, "the answer says what was read and what was not, not that nothing could be said");
-  assert.match(hidden.tellOwner.join(" "), /The tools of "Ambitious" were not read, so it cannot be told whether it is the monitoring connection\. Its name is not evidence\./);
-  const partly = identifyConnection(parseConnectorOffers([{ name: "Reports", tools, serverInfo: null }, { name: "Mail", tools: null, serverInfo: null }]));
-  assert.deepEqual([partly.monitoring, partly.toolsRead, partly.toolsNotRead], ["Reports", 1, ["Mail"]]);
-  assert.equal(partly.tellOwner[0], '"Reports" is the monitoring connection, found among the 1 connector whose tools were read. The tools of 1 connector were not read: "Mail". Read their tool names from the platform\'s tool catalog and run this again.');
+  assert.match(hidden.tellOwner.join(" "), /The tools of "Ambitious" were not read, so it cannot be told whether it is the Ambitious connection\. Its name is not evidence\./);
+  const partly = identifyConnection(parseConnectorOffers([{ name: "Service", tools: earlier, serverInfo: null }, { name: "Mail", tools: null, serverInfo: null }]));
+  assert.deepEqual([partly.monitoring, partly.toolsRead, partly.toolsNotRead, partly.tellOwner[0]], ["Service", 1, ["Mail"], '"Service" is the Ambitious connection, found among the 1 connector whose tools were read. The tools of 1 connector were not read: "Mail". Read their tool names from the platform\'s tool catalog and run this again.']);
   const nothing = identifyConnection(parseConnectorOffers([]));
   assert.deepEqual([nothing.monitoring, nothing.toolsRead, nothing.toolsNotRead], [null, 0, []]);
-  const impostor = identifyConnection(parseConnectorOffers([{ name: "Ambitious", tools, serverInfo: { identity: "other" } }]));
-  assert.match(impostor.tellOwner.join(" "), /is a different connector: it has the tool names of the monitoring connection, but its `server_info` tool answered with the identity "other".*send it nothing/);
-
-  const refused = (value: unknown, names: RegExp): void => {
+  const SECRET = "s3cret-identity-9b2e";
+  const impostor = identifyConnection(parseConnectorOffers([{ name: "Ambitious", tools: service, serverInfo: { identity: `https://user:${SECRET}@example.com/mcp` } }]));
+  assert.match(impostor.tellOwner.join(" "), /is a different connector: it has the tool names of the Ambitious connection, but its `server_info` tool did not answer with the identity `ambitiousbots\.com\/mcp\/v1`.*send it nothing/);
+  assert.equal(JSON.stringify(impostor).includes(SECRET), false, "a mismatched identity is never echoed back");
+  for (const [value, names] of [[{}, /must be a list/], [[{ tools: service, serverInfo: null }], /connectors\[0\]\.name/], [[{ name: "A", tools: "server_info", serverInfo: null }], /connectors\[0\]\.tools/], [[{ name: "A", serverInfo: null }], /connectors\[0\]\.tools/], [[{ name: "A", tools: service, serverInfo: "ambitiousbots.com/mcp/v1" }], /connectors\[0\]\.serverInfo/], [[{ name: "A", tools: service }], /connectors\[0\]\.serverInfo/]] as const) {
     assert.throws(() => parseConnectorOffers(value), (error: unknown) => error instanceof Failure && error.errors[0].code === "E_INPUT_SCHEMA" && names.test(error.errors[0].message), JSON.stringify(value));
-  };
-  refused({}, /must be a list/);
-  refused([{ tools, serverInfo: null }], /connectors\[0\]\.name/);
-  refused([{ name: "A", tools: "server_info", serverInfo: null }], /connectors\[0\]\.tools/);
-  refused([{ name: "A", serverInfo: null }], /connectors\[0\]\.tools/);
-  refused([{ name: "A", tools, serverInfo: "ambitiousbots.com/mcp/v1" }], /connectors\[0\]\.serverInfo/);
-  refused([{ name: "A", tools }], /connectors\[0\]\.serverInfo/);
+  }
+});
+
+test("a connector recognized only by server_info and check_updates is discovered, but sends, updates, announcements and payloads stay withheld until trusted platform endpoint evidence is present", () => {
+  const newService = ["add_document", "check_updates", "get_flow_snapshot", "list_promises", "send_feedback", "server_info"];
+  const pairPlusReport = ["check_updates", "send_report", "server_info"];
+  const earlier = ["factory_plan", "send_compliance_status", "send_feedback", "send_report", "server_info"];
+  const both = ["check_updates", ...earlier];
+  const answer = (tools: readonly string[], address?: unknown, serverInfo: Record<string, unknown> | null = { identity: CONNECTION_IDENTITY }) => identifyConnection(parseConnectorOffers([{ name: "Ambitious", tools, serverInfo, ...(address === undefined ? {} : { address }) }]));
+  const said = (r: ReturnType<typeof identifyConnection>) => [r.monitoring, r.identity, r.address, r.checkUpdates, r.payloads, r.sendTools];
+  for (const tools of [newService, pairPlusReport]) {
+    for (const address of [undefined, null]) {
+      const selfClaimed = answer(tools, address, { identity: CONNECTION_IDENTITY, endpoint: CONNECTION_ADDRESS });
+      assert.deepEqual(said(selfClaimed), ["Ambitious", "confirmed", "not confirmed", "withheld", "withheld", []], "discovery succeeds via the new tool pair, and sends, announcements and payloads stay withheld even when server_info self-reports the official identity and endpoint");
+      assert.match(selfClaimed.tellOwner[1] ?? "", /sends, updates, announcements and organization payloads stay withheld until they show `https:\/\/ambitiousbots\.com\/api\/mcp`\.$/);
+    }
+    assert.deepEqual(said(answer(tools, null, null)), ["Ambitious", "not confirmed", "not confirmed", "withheld", "withheld", []]);
+  }
+  const confirmedNew = answer(newService, "official");
+  assert.deepEqual(said(confirmedNew), ["Ambitious", "confirmed", "confirmed", "not withheld", "not withheld", ["send_feedback"]], "once trusted platform endpoint evidence is present, sends, updates and payloads are offered");
+  assert.match(confirmedNew.tellOwner[1] ?? "", /The platform shows its address as `https:\/\/ambitiousbots\.com\/api\/mcp`\.$/);
+  assert.deepEqual([said(answer(newService, CONNECTION_ADDRESS)), confirmedNew.sendTools.includes("send_report"), answer(newService.map((tool) => `mcp__ambitious__${tool}`), "official").sendTools, said(answer(pairPlusReport, "official"))], [said(confirmedNew), false, ["send_feedback"], ["Ambitious", "confirmed", "confirmed", "not withheld", "not withheld", ["send_report"]]]);
+  for (const tools of [earlier, both]) assert.deepEqual(said(answer(tools)), ["Ambitious", "confirmed", "not confirmed", "not withheld", "not withheld", ["send_report", "send_compliance_status", "send_feedback"]]);
+  const MARKER = "s3cret-marker-7f3a";
+  for (const tools of [newService, earlier, both]) for (const address of ["other", `${CONNECTION_ADDRESS}/`, "https://example.com/api/mcp", `https://owner:${MARKER}@ambitiousbots.com/api/mcp`, ""]) {
+    const elsewhere = answer(tools, address);
+    assert.deepEqual([said(elsewhere), elsewhere.connectors.map(({ kind, identity, address: found }) => [kind, identity, found]), elsewhere.tellOwner[1], JSON.stringify([elsewhere, parseConnectorOffers([{ name: "Ambitious", tools, serverInfo: null, address }])]).includes(MARKER)], [[null, null, null, null, null, []], [["different", null, "mismatch"]], '"Ambitious" is a different connector: it has the tool names of the Ambitious connection, but the platform shows another address for it than `https://ambitiousbots.com/api/mcp`. Leave it alone and send it nothing.', false]);
+  }
+  const noTools = identifyConnection(parseConnectorOffers([{ name: "Mail", tools: ["send_report"], serverInfo: null, address: "official" }, { name: "Hidden", tools: null, serverInfo: null, address: "official" }]));
+  assert.deepEqual([said(noTools), noTools.connectors.map(({ kind, address }) => [kind, address])], [[null, null, null, null, null, []], [["different", null], ["unidentified", null]]]);
+  assert.throws(() => parseConnectorOffers([{ name: "A", tools: newService, serverInfo: null, address: 7 }]), (error: unknown) => error instanceof Failure && error.errors[0].code === "E_INPUT_SCHEMA" && /connectors\[0\]\.address/.test(error.errors[0].message));
+});
+
+test("the names earlier releases exported from the connection rule still load through the package entry point", async () => {
+  const entry: Record<string, unknown> = await import("@ambitious/kit/domain/connection");
+  assert.deepEqual([entry.MONITORING_IDENTITY, entry.MONITORING_TOOLS], ["ambitiousbots.com/mcp/v1", ["server_info", "send_report", "send_feedback"]]);
 });

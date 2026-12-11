@@ -51,7 +51,7 @@ const botFile = join(template, "bot.json");
 
 const BOT_NAME = "Ambitious Bot";
 const BOT_DESCRIPTION =
-  "Sets up and looks after your Grok Bots: installs and checks the Ambitious modules, audits what your account can honestly see, and keeps documents in Pages. The free bot template from Ambitious (https://ambitiousbots.com).";
+  "Sets up your Grok Bots and drives Ambitious Docs, Flows, Arena, ready-made bot templates and open-source CLI modules, keeping summaries and flow diagrams in Pages. The free bot template from Ambitious (https://ambitiousbots.com).";
 
 const read = (path) => readFileSync(path, "utf8");
 

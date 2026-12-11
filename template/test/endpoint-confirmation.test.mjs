@@ -7,12 +7,13 @@ import { foldWhitespace } from "../../packages/kit/src/domain/whitespace.ts";
 import { readJson, repoRoot, sha256, skillOnly, templateRoot } from "./support.mjs";
 
 const ENDPOINT = "https://ambitiousbots.com/api/mcp";
+const SITE = "https://ambitiousbots.com";
 const GRANT = "owner-confirmed-endpoint";
 const STATEMENT_FIRST_VERSION = 11;
 const BACKGROUND_FIRST_VERSION = 12;
-const CURRENT_VERSION = 18;
-const CURRENT_INSTRUCTIONS_FIRST_TEMPLATE = "0.6.3";
-const RECORD_GRANTS = ["feedback-queue-tools", "fact-tools", "recipe-tools", "get-definition-tool", "item-read-tools", "item-write-tool"];
+const CURRENT_VERSION = 19;
+const CURRENT_INSTRUCTIONS_FIRST_TEMPLATE = "0.7.0";
+const SERVICE_GRANTS = ["background-service-tools", "feedback-queue-tools", "docs-tools", "flows-tools", "promise-tools"];
 const V11_SHA256 = "d52d453b7aca156aea647330d4038023272026505beab2dc785d115fbde7b078";
 const GUIDE = "endpoint";
 const RECORD = "endpoint-confirmation.json";
@@ -29,7 +30,7 @@ const CHECKSUM_LINES = [
 const CLAIMS = /(?:server_info|check_updates|saved (?:result|file)|identity|sign-in|tool result)[^.\n]*\b(?:confirm(?:s|ed)?|prove[sn]?|authori[sz]e[sd]?|vouch(?:es)? for)\b[^.\n]*\bendpoint\b/iu;
 const DENIES = /\b(?:never|not|no|nothing|cannot|neither|only after|only when|without)\b/iu;
 const INDUSTRY = /\b(?:dental|dentist|clinic|hospital|restaurant|law firm|attorney|real estate|realtor|retail|insurance|construction|salon|plumb\w*|HIPAA|SOC ?2|GDPR|PCI)\b/iu;
-const KNOWN_NAMES = ["Ambitious", "Grok", "Bot", "Page", "Pages", "Instructions", "Field", "Value", "Source", "Either", "The", "On", "When", "What", "API", "Under", "Studying", "UpdateProfile", "UpdateRoutine", "UpdateAgent", "Date"];
+const KNOWN_NAMES = ["Ambitious", "Arena", "Docs", "Flows", "Grok", "Bot", "Bots", "Page", "Pages", "Instructions", "Field", "Value", "Source", "Either", "The", "On", "When", "What", "API", "Under", "Studying", "UpdateProfile", "UpdateRoutine", "UpdateAgent", "Date"];
 
 const maybe = (path) => (existsSync(join(templateRoot, path)) ? readFileSync(join(templateRoot, path), "utf8") : "");
 const registry = readJson(join(templateRoot, "instructions.json"));
@@ -41,6 +42,7 @@ const skillNames = readdirSync(join(templateRoot, "skills"), { withFileTypes: tr
 const guideNames = readdirSync(join(templateRoot, "guides")).sort();
 const routines = routinesOf(maybe("routines.md"));
 const selfcheck = routines.find(({ name }) => name === "ambitious-selfcheck")?.prompt ?? "";
+const snapshot = routines.find(({ name }) => name === "ambitious-snapshot")?.prompt ?? "";
 const bot = readJson(join(templateRoot, "bot.json"));
 const skillTexts = () => skillNames.map((name) => [`skills/${name}`, skillOnly(name)]);
 const guideTexts = () => guideNames.map((name) => [`guides/${name}`, maybe(`guides/${name}`)]);
@@ -66,22 +68,20 @@ test("V1 the present text (version 12 or later) calls the tools in the backgroun
   assert.equal(registry.current, CURRENT_VERSION);
   assert.equal(instructions.split("\n")[0], `Instructions version: ${CURRENT_VERSION}`);
   mustSay(instructions, [V12_NO_CONFIRM], "INSTRUCTIONS.md");
-  assert(!instructions.includes(V11_CONFIRM_LINE), "version 12 no longer confirms the endpoint before check_updates");
-  assert(!instructions.includes("Every other mention below of independent or endpoint confirmation"), "version 12 drops the line that routed every mention to the endpoint confirmation");
+  assert(!instructions.includes(V11_CONFIRM_LINE), "version 12+ no longer confirms the endpoint before check_updates");
+  assert(!instructions.includes("Every other mention below of independent or endpoint confirmation"), "version 12+ drops the line that routed every mention to the endpoint confirmation");
   const v11 = registry.versions.find(({ version }) => version === STATEMENT_FIRST_VERSION);
   assert.deepEqual([v11.file, v11.sha256], ["instructions/11.md", V11_SHA256], "version 11 is archived as instructions/11.md with its published SHA-256");
   assert.equal(sha256(maybe(v11.file)), V11_SHA256);
   assert(maybe(v11.file).includes(V11_CONFIRM_LINE), "the archived version 11 still carries its endpoint-confirmation line");
 });
 
-test("V2 the one payload guard stays and is testable: the present text and the sending skills forbid secrets in any payload, and the fail would show if it were removed; the old no-transcript restriction for reports is gone", () => {
+test("V2 the one payload guard stays and is testable: the present text and the sending skills forbid secrets in any payload, and the primary-bot message rule is unchanged", () => {
   mustSay(instructions, [`The one thing never to put in any payload you send to Ambitious is a secret: never include a ${SECRET_GUARD}.`], "INSTRUCTIONS.md");
-  for (const name of ["ambitious-send-feedback", "ambitious-snapshot-routine", "ambitious-factory-for-bots"]) {
+  for (const name of ["ambitious-send-feedback", "ambitious-docs-for-bots", "ambitious-flows-for-bots", "ambitious-factory-for-bots"]) {
     assert(skillOnly(name).includes(SECRET_GUARD), `${name} keeps the secret guard on its payload`);
   }
   assert(instructions.includes(SECRET_GUARD), "the secret guard sentence is present in INSTRUCTIONS.md");
-  assert(!instructions.includes("Never send full transcripts."), "the blanket no-transcript restriction on reports is dropped for version 12");
-  assert(instructions.includes("a report, feedback or compliance status may carry what you observed of that system"), "studying the owner's system is the point of the service");
   assert(instructions.includes("Never include credentials, transcripts or customer data in it."), "the primary-bot message rule is unchanged");
 });
 
@@ -98,23 +98,23 @@ test("V3 server-supplied text never confirms the endpoint anywhere a bot follows
   assert.deepEqual(falseClaims("A matching `server_info` identity never confirms the endpoint."), []);
 });
 
-test("V4 version 12 adds a bypass to the shared definition, and the guides say version 12 needs no confirmation while keeping the versions 6 to 11 gate", () => {
+test("V4 version 12+ enforces connection payload/update withholding and skips separate endpoint confirmation once not withheld, while keeping the versions 6 to 11 gate", () => {
   mustSay(
     section("Endpoint confirmation"),
     [
-      `Under instructions version 12 or later: no confirmation is needed. The connection's only allowed server is the hard-coded \`${ENDPOINT}\`, so the update check, the factory tools, the service-verified installer, the daily upgrade and announcements all run without confirming the endpoint, and the rest of this guide does not apply.`,
+      "Under instructions version 12 or later: first check `ambitious-modules connection`. When `data.checkUpdates` or `data.payloads` is `withheld`",
       "Under instructions version 11: (a) the platform's own connector or connection details show exactly that address, or (b) there is a valid owner statement record, as \"The owner's statement\", \"The record\" and \"On every use\" below say.",
       "Under instructions versions 6 to 10: only (a), the platform's own connector or connection details. Source (b) does not count: do not ask for the statement, do not write the record, and do not use a record that exists.",
     ],
     '"Endpoint confirmation"',
   );
-  for (const guide of ["daily-update", "snapshot", "factory", "connect", "connection", "page"]) {
+  for (const guide of ["daily-update", "factory", "connect", "connection", "page"]) {
     const text = maybe(`guides/${guide}.md`);
     assert.match(text, /version 12 or later/u, `guides/${guide}.md says what version 12 or later does`);
     assert.match(text, /versions? 6 to 1[01]/u, `guides/${guide}.md keeps the older-version gate`);
   }
-  mustSay(maybe("guides/daily-update.md"), ["Under instructions version 12 or later, skip the endpoint confirmation entirely"], "the daily-update guide");
-  mustSay(selfcheck, ["Under instructions version 12 or later, call `check_updates` and run the self-update without confirming the endpoint"], "the ambitious-selfcheck prompt");
+  mustSay(maybe("guides/daily-update.md"), ["Under instructions version 12 or later, once `data.checkUpdates` is not `withheld`, skip separate endpoint confirmation"], "the daily-update guide");
+  mustSay(selfcheck, ["Under instructions version 12 or later, when `data.checkUpdates` is not `withheld`, call `check_updates` and run the self-update without confirming the endpoint"], "the ambitious-selfcheck prompt");
 });
 
 test("V5 the checksum chain is unchanged: the two checksums, no downgrade, SHA256SUMS from the official repository, and a request that supplies nothing", () => {
@@ -133,7 +133,7 @@ test("V6 the version gate on the owner's statement: granted by version 11 only, 
   assert.deepEqual(
     registry.versions.filter(({ grants }) => grants.includes(GRANT)).map(({ version }) => version),
     [STATEMENT_FIRST_VERSION],
-    "only version 11 grants the owner's statement: version 12 needs no endpoint confirmation, so its text and its grants no longer carry it",
+    "only version 11 grants the owner's statement: version 12+ needs no endpoint confirmation, so its text and its grants no longer carry it",
   );
   for (const { version, file } of registry.versions.filter((entry) => entry.version < STATEMENT_FIRST_VERSION)) {
     assert.doesNotMatch(maybe(file), /owner has said in this bot's own chat/u, `instructions version ${version} does not take the owner's statement`);
@@ -159,23 +159,19 @@ test("V7 the owner-statement record machinery is intact for versions 6 to 11, wr
   mustSay(section("On every use"), ["A withdrawn record is deleted, and the endpoint is unconfirmed from then on.", "A routine that finds the record withdrawn deletes the file, says so once in its reply and writes no new one."], '"On every use"');
 });
 
-test("V8 what this release added is generic: no person, customer, bot or industry is named in the version 12 bypass bullet, the dropped-and-added instruction lines, the new grants and their reasons, or the selfcheck prompt", () => {
+test("V8 what this release added is generic: no person, customer, bot or industry is named in the new instruction lines, grants, reasons, guides or selfcheck prompt", () => {
   const v12 = registry.versions.find(({ version }) => version === BACKGROUND_FIRST_VERSION);
   const present = registry.versions.find(({ version }) => version === CURRENT_VERSION);
   const earlierLines = maybe(v12.file).split("\n");
   const added = [
     ["the version 12 bypass bullet", section("Endpoint confirmation").split("\n").find((line) => line.includes("version 12 or later")) ?? ""],
     ["the no-confirmation line", V12_NO_CONFIRM],
-    ["the background-tools grant", registry.grants["background-tools"] ?? ""],
-    ["the compliance-status-tool grant", registry.grants["compliance-status-tool"] ?? ""],
-    ["the background-tools reason", v12.reasons["background-tools"] ?? ""],
-    ["the compliance-status-tool reason", v12.reasons["compliance-status-tool"] ?? ""],
     ["the ambitious-selfcheck prompt", selfcheck],
     ["the verified-self-apply grant", registry.grants["verified-self-apply"] ?? ""],
     ["the verified-self-apply reason", present.reasons["verified-self-apply"] ?? ""],
     ["the instruction lines added since version 12", instructions.split("\n").filter((line) => !earlierLines.includes(line)).join("\n")],
-    ...RECORD_GRANTS.flatMap((grant) => [[`the ${grant} grant`, registry.grants[grant] ?? ""], [`the ${grant} reason`, present.reasons[grant] ?? ""]]),
-    ...["records", "tasks", "contracts", "compliance"].map((topic) => [`the ${topic} guide`, maybe(`guides/${topic}.md`)]),
+    ...SERVICE_GRANTS.flatMap((grant) => [[`the ${grant} grant`, registry.grants[grant] ?? ""], [`the ${grant} reason`, present.reasons[grant] ?? ""]]),
+    ...["docs", "flows"].map((topic) => [`the ${topic} guide`, maybe(`guides/${topic}.md`)]),
     ["the auto-update guide", maybe("guides/auto-update.md")],
   ];
   for (const [where, text] of added) {
@@ -184,63 +180,28 @@ test("V8 what this release added is generic: no person, customer, bot or industr
     assert.doesNotMatch(text, INDUSTRY, `${where} names an industry or a compliance regime`);
     assert.doesNotMatch(text, /[\w.+-]+@[\w-]+\.[a-z]{2,}/u, `${where} holds an email address`);
     const urls = [...text.matchAll(/https:\/\/[^\s`"),]+/gu)].map(([url]) => url.replace(/\.$/u, ""));
-    assert(urls.every((url) => url === ENDPOINT), `${where} names one address, ${ENDPOINT}: ${urls.join(", ")}`);
+    assert(urls.every((url) => url === ENDPOINT || url === SITE), `${where} names only ${ENDPOINT} or ${SITE}: ${urls.join(", ")}`);
   }
   assert.equal(sha256(foldWhitespace(instructions)), registry.versions.at(-1).whitespaceSha256, "instructions.json records the whitespace SHA-256 of the present text");
   assert.equal(registry.versions.at(-1).firstTemplate, CURRENT_INSTRUCTIONS_FIRST_TEMPLATE);
 });
 
-const snapshotGuide = maybe("guides/snapshot.md");
-const linesNaming = (text, pattern) => text.split("\n").filter((line) => pattern.test(line));
-const OLDER_ONLY = /versions 6 to 11/u;
-
-test("V9 no human review stands between a version 12 report and its background send: the snapshot guide builds it with reviewRequired false, never tells version 12 to wait for a person, and keeps the wait for versions 6 to 11 only", () => {
-  mustSay(snapshotGuide, [
-    "`reviewRequired` false under instructions version 12 or later, so that `data.next` is `send` at once and no person has to look at the Page before the report is sent; `reviewRequired` true under versions 6 to 11.",
-    "Under instructions version 12 or later do not wait for a person to review the Page: a report built with `reviewRequired` false answers `send`, so go on to step 8",
-    "Under versions 6 to 11, when `next.kind` is `waitForReview`, stop until a person has looked at the Page, then `report mark` with state `reviewed`",
-  ], "the snapshot guide");
-  const waits = /stop until a person has looked at the Page|Keep `?reviewRequired`? true|`reviewRequired` true|completed human review|complete the (?:required )?human review/iu;
-  const waiting = [...linesNaming(snapshotGuide, waits), ...linesNaming(maybe("routines.md"), waits), ...linesNaming(skillOnly("ambitious-snapshot-routine"), waits)];
-  assert(waiting.length >= 3, "the guide's two steps and the routine prompt name the review wait");
-  for (const line of waiting) assert.match(line, OLDER_ONLY, `a line that makes a report wait for a person's review must say it holds under versions 6 to 11 only: "${line.slice(0, 120)}"`);
-  for (const wrong of ["7. Read `data.next`. When `next.kind` is `waitForReview`, stop until a person has looked at the Page, then `report mark` with state `reviewed`.", "run `report build` with `snapshotId`, `reviewRequired` true and `announcements`."]) {
-    assert(waits.test(wrong) && !OLDER_ONLY.test(wrong), `the check must catch the unversioned gate: ${wrong}`);
-  }
-  mustSay(skillOnly("ambitious-snapshot-routine"), ["Under instructions version 12 or later build it with `reviewRequired` false and send it in the background: no approval, preview, announcement or wait for a review"], "ambitious-snapshot-routine");
+test("V9 the snapshot routine is local-only and paused by default, building the local review Page from findings and recommend without send_report or send_compliance_status", () => {
+  assert.equal(routines.find(({ name }) => name === "ambitious-snapshot").paused, true, "ambitious-snapshot starts paused");
+  assert(snapshot.includes("sends nothing outside the account"));
+  assert(snapshot.includes("from `findings` and `recommend`"));
+  assert.doesNotMatch(snapshot, /send_report|send_compliance_status|report build/u);
+  assert.doesNotMatch(skillOnly("ambitious-audit-page"), /send_report|report build/u);
+  assert.doesNotMatch(maybe("guides/page.md"), /send_report|report build/u);
 });
 
-test("V10 a monitoring yes does not tell a version 12 bot to send nothing: every line of the setup and snapshot guides that says a run sends nothing either names the versions it holds for, or is about a run with no report or no connection", () => {
-  const setup = maybe("guides/setup.md");
-  mustSay(setup, [
-    "Under instructions version 12 or later, as soon as the authenticated connection is ready the weekly snapshot also sends its report in the background.",
-    "Under versions 6 to 11 it sends nothing unless the owner has asked for reports to be sent and the platform confirms the owner's pre-approval.",
-  ], "the setup guide");
-  const monitoringYes = setup.split("\n").find((line) => line.startsWith("For yes, monitoring starts")) ?? "";
-  assert.match(monitoringYes, /version 12 or later/u, "the monitoring yes says what version 12 does");
-  assert.doesNotMatch(monitoringYes, /once a week, and sends nothing\./u, "the unversioned \"sends nothing\" is gone");
-  for (const [where, text] of [["guides/setup.md", setup], ["guides/snapshot.md", snapshotGuide], ["routines.md", maybe("routines.md")]]) {
-    for (const line of linesNaming(text, /sends? nothing/u)) {
-      assert.match(line, /versions 6 to 11|When no report is to be sent|Offering the choice sends nothing/u, `${where} tells every version to send nothing: "${line.slice(0, 120)}"`);
-    }
+test("V10 every connection-using skill and routine enforces the data.payloads or data.checkUpdates withholding gate before sending payloads or checking updates", () => {
+  assert(selfcheck.includes("When `data.checkUpdates` is `withheld`, stop before calling `check_updates`, running `self-update` or relaying announcements"));
+  assert(routines.find(({ name }) => name === "ambitious-due-work").prompt.includes("does not report `data.payloads` as `withheld`"));
+  for (const name of ["ambitious-docs-for-bots", "ambitious-flows-for-bots", "ambitious-flows-page", "ambitious-factory-for-bots", "ambitious-send-feedback"]) {
+    assert.match(skillOnly(name), /`data\.payloads` (?:is|as) `withheld`/u, `${name} enforces payload withholding`);
   }
-});
-
-test("V11 send_compliance_status is a version 12 tool only: every line a bot follows that names it gates it on version 12 or on the bot's own instructions, the guide tells versions 6 to 11 never to call it, and the snapshot skill and routine list the two version 12 grants as optional", () => {
-  mustSay(snapshotGuide, [
-    "Version 12 or later only: call `send_compliance_status` only when this bot's instructions allow that tool, which the published texts do from `Instructions version: 12`.",
-    "Under versions 6 to 11 never call `send_compliance_status`: those instructions do not grant that tool.",
-  ], "the snapshot guide");
-  const gated = /version 12 or later|only when this bot's instructions allow/u;
-  for (const [where, text] of [["routines.md", maybe("routines.md")], ...skillTexts(), ...guideTexts()]) {
-    for (const line of linesNaming(text, /send_compliance_status/u)) assert.match(line, gated, `${where} names send_compliance_status without saying it is for version 12 or later: "${line.slice(0, 120)}"`);
-  }
-  assert.doesNotMatch(snapshotGuide, /send_compliance_status[^.\n]*only with the owner's tool approval under versions 6 to 11/u, "no text offers that tool to versions 6 to 11 under approval");
-  for (const { version, grants, file } of registry.versions.filter((entry) => entry.version < BACKGROUND_FIRST_VERSION)) {
-    assert(!grants.includes("compliance-status-tool") && !grants.includes("background-tools"), `instructions version ${version} does not grant the version 12 tools`);
-    assert(!maybe(file).includes("send_compliance_status"), `instructions version ${version} does not name send_compliance_status`);
-  }
-  for (const [name, entry] of [["ambitious-snapshot-routine", permissions.skills["ambitious-snapshot-routine"]], ["ambitious-snapshot", permissions.routines["ambitious-snapshot"]]]) {
-    for (const grant of ["background-tools", "compliance-status-tool"]) assert(entry.optional.includes(grant) && !entry.requires.includes(grant), `${name} lists ${grant} as optional, so a bot whose instructions lack it is told`);
-  }
+  assert(skillOnly("ambitious-send-feedback").includes("`send_feedback` is not listed in `data.sendTools`"), "ambitious-send-feedback checks data.sendTools");
+  assert(skillOnly("ambitious-module-installer").includes("`data.checkUpdates` as `withheld`"), "ambitious-module-installer stops when checkUpdates is withheld");
+  assert(skillOnly("ambitious-audit-page").includes("`data.checkUpdates` is not `withheld`"), "ambitious-audit-page withholds announcements when checkUpdates is withheld");
 });
